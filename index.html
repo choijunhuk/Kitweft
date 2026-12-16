@@ -4,30 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/mark.svg">
+  <meta name="description" content="A native Rust desktop workspace for your projects, Git, terminals and AI coding agents.">
   <title>Kitweft — Downloads</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="site.js"></script>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="Kitweft home"><img class="brand-mark" src="assets/mark.svg" alt="" width="34" height="34"><span>Kitweft</span></a>
-      <nav class="toplinks"><a id="docs-link" href="guide.html" data-text="docs">Documentation</a></nav>
+  <div class="sky">
+    <header class="topbar shell">
+      <a class="brand" href="./" aria-label="Kitweft home"><img src="assets/mark.svg" width="38" height="38" alt="">Kitweft</a>
+      <nav class="toplinks">
+        <a id="docs-link" href="guide.html" data-text="docs">Guide</a>
+        <a href="https://github.com/choijunhuk/Kitweft" aria-label="GitHub" class="github"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.3 1.8 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.3-3.2-.2-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.5 4.9 18.5 5.2 18.5 5.2c.7 1.7.3 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.5.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg><span>GitHub</span></a>
+      </nav>
       <label class="language"><span data-text="language">Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh">简体中文</option></select></label>
     </header>
-    <main>
-      <section class="hero">
-        <p class="eyebrow" data-text="eyebrow">Developer workspace</p>
-        <h1 data-text="title">Everything you build, in one place.</h1>
-        <p class="intro" data-text="intro">Kitweft brings local projects, Git, development tools and AI coding agents into one desktop workspace.</p>
-      </section>
-      <section class="downloads" aria-labelledby="download-title">
-        <div class="section-head"><div><p class="eyebrow" data-text="downloadEyebrow">Downloads</p><h2 id="download-title" data-text="downloadTitle">Choose your computer</h2></div><span id="release-status" class="status" role="status">No channel builds yet</span></div>
-        <div class="recommendation">
-          <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev/Kitweft-macos-universal-preview.zip" data-text="previewZip">Download for Apple Silicon · v0.1.0-dev (ZIP)</a>
-          <p data-text="previewWarning">Ad hoc signature only. Apple has not notarized this preview. macOS may block launch.</p>
-          <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev" data-text="releaseLink">Release notes and checksums</a>
-        </div>
+    <main class="hero shell">
+      <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev" class="version"><i></i>v0.1.0-dev <span>·</span> <span data-text="previewBadge">Mac preview</span> ↗</a>
+      <h1><span data-text="title">Code, Git, and AI agents.</span> <span data-text="headline">One workspace.</span></h1>
+      <p class="intro" data-text="intro">Edit files, run services and review agent changes in a native Rust desktop app.</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev/Kitweft-macos-universal-preview.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.8 1c.1 1.4-.6 2.8-1.4 3.7-.9 1.1-2.2 1.8-3.6 1.7-.1-1.3.6-2.8 1.4-3.7.9-.9 2.3-1.6 3.6-1.7ZM20 16.5c-.1.2-.6 1.9-1.8 3.6-1 1.5-2.1 3-3.8 2.9-1.5 0-2-.9-3.8-.9-1.7 0-2.3.9-3.7 1-1.6 0-2.9-1.6-4-3.2C.8 16.8-.9 11.3 1.5 8.4a5.9 5.9 0 0 1 4.8-2.7c1.6 0 3.1 1.1 4 1.1 1 0 2.8-1.3 4.7-1.1 1 .1 3.3.4 4.6 2.5-3.9 2.3-3.4 6.7.4 8.3Z" transform="translate(1 0)"/></svg><span data-text="previewZip">Download for Mac</span></a>
+        <a id="workspace-animation" class="secondary" href="assets/workspace-en.gif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.7v14.6L19 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-text="walkthrough">Watch demo</span></a>
+      </div>
+      <p class="fine"><span data-text="previewWarning">Apple Silicon · Not notarized by Apple</span><a data-text="releaseLink" href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev">Release notes</a></p>
+      <figure class="workspace">
+        <a id="full-screen" href="assets/workspace-en.png"><img id="workspace-screen" width="2560" height="1744" src="assets/workspace-en.png" alt="Split Rust editors and a Git terminal in Kitweft"></a>
+      </figure>
+    </main>
+  </div>
+  <div class="shell lower">
+    <section class="features" aria-label="Kitweft">
+      <article><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16m3-11 3 3-3 3m5 0h2"/></svg><h2 data-text="editorTitle"></h2><p data-text="editorCopy"></p></article>
+      <article><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 7.5v9m12-9c0 8-12 2-12 9"/></svg><h2 data-text="gitTitle"></h2><p data-text="gitCopy"></p></article>
+      <article><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7Z M2 12l10 5 10-5M2 17l10 5 10-5"/></svg><h2 data-text="agentTitle"></h2><p data-text="agentCopy"></p></article>
+    </section>
+    <section class="downloads" id="downloads">
+      <h2 data-text="downloadTitle">Downloads</h2>
+      <details><summary><span data-text="channelsLabel">Platforms and channels</span><small id="release-status" role="status">No channel builds yet</small></summary>
         <div class="selectors">
           <label><span data-text="osLabel">Operating system</span><select id="platform"><option value="unknown">Choose manually</option><option value="macos">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
           <label><span data-text="archLabel">Processor</span><select id="architecture"><option value="auto">Detect when possible</option><option value="x64">Intel / AMD 64-bit</option><option value="arm64">ARM 64-bit</option></select></label>
@@ -35,16 +50,10 @@
         </div>
         <div id="recommendation" class="recommendation" aria-live="polite"></div>
         <div id="builds" class="builds"></div>
-        <p class="footnote" data-text="manual">The processor selector stays available when automatic detection is uncertain.</p>
-      </section>
-      <details class="workspace-demo">
-        <summary data-text="previewScreen">See the macOS workspace</summary>
-        <img id="workspace-screen" width="2560" height="1744" loading="lazy" alt="Split Rust editors and a Git terminal in Kitweft">
-        <a id="workspace-animation" href="assets/workspace-en.gif" data-text="walkthrough">Watch the file switching and Git walkthrough (GIF)</a>
+        <p class="footnote" data-text="manual"></p>
       </details>
-      <section class="verification" aria-labelledby="matrix-title">
-        <h2 id="matrix-title" data-text="matrix">Preview verification</h2>
-        <p data-text="limits">Local build only. Minimum OS and graphics requirements remain unverified.</p>
+      <details><summary data-text="matrix">Preview verification</summary>
+        <p data-text="limits"></p>
         <div class="matrix-scroll" tabindex="0" role="region" aria-labelledby="matrix-title">
           <table>
             <caption>Kitweft · v0.1.0-dev · macOS 26.6.2 · arm64 · ZIP</caption>
@@ -52,13 +61,18 @@
             <tbody id="verification-rows"></tbody>
           </table>
         </div>
-      </section>
-      <section class="support" aria-labelledby="support-title">
-        <p class="eyebrow" data-text="supportEyebrow">Help</p><h2 id="support-title" data-text="supportTitle">Installation and verification</h2>
-        <div class="support-grid"><div><h3 data-text="installTitle">Install</h3><p data-text="installBody">Download the build for your operating system and processor. Extract the archive and follow its included instructions.</p></div><div><h3 data-text="verifyTitle">Verify</h3><p data-text="verifyBody">Compare the downloaded file's SHA-256 value with the value shown beside its link.</p></div><div><h3 data-text="helpTitle">Need help?</h3><p data-text="helpBody">The source repository and support channel will be linked when a public release is available.</p></div></div>
-      </section>
-    </main>
-    <footer><a href="https://github.com/choijunhuk/Kitweft">Kitweft</a><a href="https://github.com/choijunhuk/Kitweft/issues">GitHub Issues</a><span data-text="footer">Local first. Public downloads appear after verification.</span></footer>
+      </details>
+      <details><summary data-text="verifyTitle">Verify your download</summary>
+        <p data-text="verifyBody"></p>
+        <code>shasum -a 256 -c Kitweft-macos-universal-preview.zip.sha256</code>
+        <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev/Kitweft-macos-universal-preview.zip.sha256">SHA-256 ↗</a>
+      </details>
+      <details><summary data-text="helpTitle">Need help?</summary>
+        <p data-text="helpBody"></p><a href="https://github.com/choijunhuk/Kitweft/issues">GitHub Issues ↗</a>
+      </details>
+    </section>
+    <footer><a class="brand" href="./"><img src="assets/mark.svg" width="29" height="29" alt="">Kitweft</a><a href="https://github.com/choijunhuk/Kitweft/discussions">Discussions</a><a href="https://github.com/choijunhuk/Kitweft/blob/main/LICENSE">AGPL-3.0</a></footer>
   </div>
+  <dialog id="demo"><form method="dialog"><button aria-label="Close" autofocus>×</button></form><img alt="" id="demo-image"></dialog>
 </body>
 </html>
