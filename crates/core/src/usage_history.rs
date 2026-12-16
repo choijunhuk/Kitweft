@@ -817,6 +817,8 @@ mod tests {
         let conflict_file = root.join("conflict.json");
         fs::write(&conflict_file, conflict.to_string()).unwrap();
         assert!(restore(&target, &root, &review(&conflict_file, &root).unwrap()).is_err());
+        drop(target_db);
+        drop(db);
         fs::remove_dir_all(root).unwrap();
     }
 

@@ -102,7 +102,7 @@ fn task_note_authority_is_checked_again_before_launch() {
         );
         return;
     };
-    let work = std::env::current_dir().unwrap();
+    let work = std::env::current_dir().unwrap().canonicalize().unwrap();
     assert!(work.starts_with(std::env::temp_dir().canonicalize().unwrap()));
     assert!(
         work.file_name()
@@ -579,7 +579,7 @@ fn shell_revocation_rejects_input_and_does_not_replay_queued_commands() {
         );
         return;
     }
-    let root = std::env::current_dir().unwrap();
+    let root = std::env::current_dir().unwrap().canonicalize().unwrap();
     assert!(
         root.file_name()
             .unwrap()
@@ -664,7 +664,7 @@ fn editor_permissions_cover_open_buffers_and_indexed_results() {
         );
         return;
     }
-    let root = std::env::current_dir().unwrap();
+    let root = std::env::current_dir().unwrap().canonicalize().unwrap();
     assert!(
         root.parent()
             .unwrap()

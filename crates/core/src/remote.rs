@@ -2859,6 +2859,7 @@ mod tests {
         local(&source, &["init", "-q", "--initial-branch=main"]);
         local(&source, &["config", "user.name", "Test"]);
         local(&source, &["config", "user.email", "test@example.invalid"]);
+        local(&source, &["config", "core.autocrlf", "false"]);
         fs::write(source.join("a.txt"), "one\n").unwrap();
         local(&source, &["add", "a.txt"]);
         local(&source, &["commit", "-qm", "one"]);
@@ -2871,6 +2872,7 @@ mod tests {
             clone_repo(bare.to_str().unwrap(), &checkout).unwrap(),
             checkout.display().to_string()
         );
+        local(&checkout, &["config", "core.autocrlf", "false"]);
         assert!(push_target(&checkout).unwrap().contains("origin/main"));
         assert!(clone_repo(bare.to_str().unwrap(), &checkout).is_err());
         fs::write(checkout.join("user-draft.txt"), "keep me").unwrap();

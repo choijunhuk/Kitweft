@@ -15,6 +15,8 @@ impl Drop for Scratch {
 
 impl Scratch {
     fn new(settings: &Path, remote: &str, github: Option<PathBuf>) -> io::Result<Self> {
+        let remote_path = crate::native_tool_path(Path::new(remote));
+        let remote = remote_path.to_str().unwrap_or(remote);
         let path = backup_dir(settings)?.join(format!(".sync-{}", unique()?));
         fs::create_dir(&path)?;
         let repo = Self { path, github };
@@ -51,7 +53,7 @@ impl Scratch {
             // Ignore implicit .netrc credentials when anonymous transfer was selected.
             cmd.env("HOME", &self.path).env("USERPROFILE", &self.path);
         }
-        cmd.current_dir(&self.path)
+        cmd.current_dir(crate::native_tool_path(&self.path))
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("GCM_INTERACTIVE", "never")
             .env(
@@ -233,7 +235,7 @@ mod tests {
         assert!(
             Command::new("git")
                 .args(["init", "--bare", "-q", "--template="])
-                .arg(&remote)
+                .arg(crate::native_tool_path(&remote))
                 .status()
                 .unwrap()
                 .success()
@@ -243,7 +245,14 @@ mod tests {
         let id = create_shareable(&a).unwrap().id;
         let data = read_snapshot(&backup_dir(&a).unwrap(), &id).unwrap();
         let run = |settings: &Path, input: Option<&[u8]>| {
-            exchange(&root, settings, remote.to_str().unwrap(), &id, input, false)
+            exchange(
+                &root,
+                settings,
+                crate::native_tool_path(&remote).to_str().unwrap(),
+                &id,
+                input,
+                false,
+            )
         };
         run(&a, Some(&data)).unwrap();
         run(&a, Some(&data)).unwrap();

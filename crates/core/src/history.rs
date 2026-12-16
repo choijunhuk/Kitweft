@@ -530,6 +530,7 @@ mod tests {
                 &["config", "user.name", "Test"][..],
                 &["config", "user.email", "test@example.invalid"][..],
                 &["config", "commit.gpgsign", "false"][..],
+                &["config", "core.autocrlf", "false"][..],
             ] {
                 let out = Command::new("git")
                     .arg("-C")

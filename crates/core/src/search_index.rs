@@ -598,7 +598,11 @@ mod semantic_tests {
             return;
         }
         let root = std::env::current_dir().unwrap();
-        assert!(root.starts_with(std::env::temp_dir().canonicalize().unwrap()));
+        assert!(
+            root.canonicalize()
+                .unwrap()
+                .starts_with(std::env::temp_dir().canonicalize().unwrap())
+        );
         assert_eq!(root.file_name(), std::env::var_os(CHILD).as_deref());
         assert!(
             root.file_name()

@@ -110,6 +110,10 @@ fn output(program: &str, args: &[&str]) -> io::Result<String> {
     String::from_utf8(output).map_err(io::Error::other)
 }
 pub fn digest(path: &Path) -> io::Result<String> {
+    #[cfg(windows)]
+    let native = crate::native_tool_path(path);
+    #[cfg(windows)]
+    let path = native.as_path();
     let path = path
         .to_str()
         .ok_or_else(|| io::Error::other("Archive path must be UTF-8"))?;
@@ -210,7 +214,13 @@ fn inspect_package(
     if !expected.eq_ignore_ascii_case(&actual) {
         return Err(io::Error::other("Archive SHA-256 mismatch"));
     }
-    let path = archive
+    #[cfg(windows)]
+    let native = crate::native_tool_path(archive);
+    #[cfg(windows)]
+    let listing_archive = native.as_path();
+    #[cfg(not(windows))]
+    let listing_archive = archive;
+    let path = listing_archive
         .to_str()
         .ok_or_else(|| io::Error::other("Archive path must be UTF-8"))?;
     let listing = if name.ends_with(".zip") {

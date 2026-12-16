@@ -302,7 +302,12 @@ mod tests {
         ] {
             assert!(!direct(&path.with_file_name(tool)), "{tool}");
         }
-        assert!(direct(&path.with_file_name("demo-tool")));
+        let tool = if cfg!(windows) {
+            "demo-tool.exe"
+        } else {
+            "demo-tool"
+        };
+        assert!(direct(&path.with_file_name(tool)));
     }
     #[test]
     fn documentation_can_only_select_unchanged_arguments_and_never_activates_a_tool() {
@@ -316,7 +321,11 @@ mod tests {
         ));
         let root = base.join("project");
         fs::create_dir_all(&root).unwrap();
-        let exe = base.join("demo-tool");
+        let exe = base.join(if cfg!(windows) {
+            "demo-tool.exe"
+        } else {
+            "demo-tool"
+        });
         fs::write(&exe, "fixture").unwrap();
         #[cfg(unix)]
         {

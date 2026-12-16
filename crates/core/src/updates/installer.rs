@@ -79,6 +79,10 @@ fn extract(archive: &Path, name: &str, destination: &Path, budget: &mut u64) -> 
     #[cfg(not(windows))]
     let binary = PathBuf::from("/usr/bin/tar");
     require(binary.is_absolute(), "Invalid archive program")?;
+    #[cfg(windows)]
+    let native = crate::native_tool_path(archive);
+    #[cfg(windows)]
+    let archive = native.as_path();
     // Stream to a newly created file. tar never decides where to write or creates links.
     let mut child = Command::new(binary)
         .arg("-xOf")
@@ -320,7 +324,13 @@ pub fn apply(prefix: &Path, action: Action<'_>) -> io::Result<Option<PathBuf>> {
                     bytes == meta.len() && digest(&local)?.eq_ignore_ascii_case(expected),
                     "Archive checksum mismatch",
                 )?;
-                let path = local
+                #[cfg(windows)]
+                let native = crate::native_tool_path(&local);
+                #[cfg(windows)]
+                let listing_archive = native.as_path();
+                #[cfg(not(windows))]
+                let listing_archive = local.as_path();
+                let path = listing_archive
                     .to_str()
                     .ok_or_else(|| io::Error::other("Invalid archive path"))?;
                 let program = if cfg!(windows) { "tar.exe" } else { "tar" };

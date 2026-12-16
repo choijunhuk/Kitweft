@@ -20,7 +20,7 @@ pub struct Comparison {
 const LIMIT: u64 = 8 * 1024 * 1024;
 fn read(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     let mut cmd = Command::new("git");
-    cmd.current_dir(root)
+    cmd.current_dir(crate::native_tool_path(root))
         .args([
             "--no-pager",
             "--no-replace-objects",
@@ -394,7 +394,7 @@ mod tests {
         fs::create_dir(&root).unwrap();
         let run = |cwd: &Path, args: &[&str]| {
             let out = Command::new("git")
-                .current_dir(cwd)
+                .current_dir(crate::native_tool_path(cwd))
                 .args([
                     "-c",
                     "user.name=fixture",

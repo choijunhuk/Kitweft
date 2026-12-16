@@ -397,7 +397,7 @@ fn git_bytes_at(root: &Path, args: &[&str]) -> io::Result<Vec<u8>> {
         .arg("-c")
         .arg("core.fsmonitor=false")
         .arg("-C")
-        .arg(root)
+        .arg(crate::native_tool_path(root))
         .args(args)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
@@ -645,13 +645,13 @@ impl GitExchange {
             self.previous.as_deref().unwrap_or("")
         );
         let refspec = format!("{}:{reference}", self.commit);
-        let target = self
-            .bare
+        let git_bare = crate::native_tool_path(&self.bare);
+        let target = git_bare
             .to_str()
             .ok_or_else(|| io::Error::other("Non-UTF8 bare path"))?;
         let output = std::process::Command::new("git")
             .arg("-C")
-            .arg(&self.local)
+            .arg(crate::native_tool_path(&self.local))
             .args([
                 "-c",
                 "protocol.allow=never",
@@ -697,7 +697,7 @@ mod git_exchange_tests {
     fn git(root: &Path, args: &[&str]) {
         let out = std::process::Command::new("git")
             .arg("-C")
-            .arg(root)
+            .arg(crate::native_tool_path(root))
             .args(args)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env(
@@ -745,7 +745,15 @@ mod git_exchange_tests {
             "url.file:///tmp/other.git.insteadOf",
             "url.file:///tmp/other.git.pushInsteadOf",
         ] {
-            git(&local, &["config", "--local", key, bare.to_str().unwrap()]);
+            git(
+                &local,
+                &[
+                    "config",
+                    "--local",
+                    key,
+                    crate::native_tool_path(&bare).to_str().unwrap(),
+                ],
+            );
             assert!(
                 GitExchange::preview(&local, &bare, "share").is_err(),
                 "{key}"
@@ -779,7 +787,7 @@ mod git_exchange_tests {
             &bare,
             &[
                 "fetch",
-                local.to_str().unwrap(),
+                crate::native_tool_path(&local).to_str().unwrap(),
                 &format!("{}:refs/heads/share", stale.commit),
             ],
         );
@@ -792,7 +800,7 @@ mod git_exchange_tests {
                 "config",
                 "--local",
                 "include.path",
-                included.to_str().unwrap(),
+                crate::native_tool_path(&included).to_str().unwrap(),
             ],
         );
         assert!(GitExchange::preview(&local, &bare, "share").is_err());

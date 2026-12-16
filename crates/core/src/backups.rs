@@ -963,6 +963,13 @@ pub fn restore(settings: &Path, id: &str, preview: &Preview) -> io::Result<Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn local_project(value: &str) -> String {
+        if cfg!(windows) {
+            value.replace("/project", "C:/project")
+        } else {
+            value.into()
+        }
+    }
     #[test]
     fn selected_snapshot_reuses_identical_payload_and_preserves_private_data() {
         let settings =
@@ -971,7 +978,7 @@ mod tests {
         fs::write(settings.join("groups.json"), "{}").unwrap();
         fs::write(
             settings.join("projects.json"),
-            r#"{"/project":{"note":"private"}}"#,
+            local_project(r#"{"/project":{"note":"private"}}"#),
         )
         .unwrap();
         let (first, reused) = create_selected(&settings, &["projects.json"]).unwrap();
@@ -982,14 +989,14 @@ mod tests {
         assert!(create_selected(&settings, &["secret.env"]).is_err());
         fs::write(
             settings.join("projects.json"),
-            r#"{"/project":{"note":"changed"}}"#,
+            local_project(r#"{"/project":{"note":"changed"}}"#),
         )
         .unwrap();
         let (next, reused) = create_selected(&settings, &["projects.json"]).unwrap();
         assert!(!reused && next.id != first.id);
         fs::write(
             settings.join("projects.json"),
-            r#"{"/project":{"note":"private"}}"#,
+            local_project(r#"{"/project":{"note":"private"}}"#),
         )
         .unwrap();
         let (returned, reused) = create_selected(&settings, &["projects.json"]).unwrap();
@@ -1007,7 +1014,7 @@ mod tests {
         for n in 0..MAX_BACKUPS {
             fs::write(
                 settings.join("projects.json"),
-                format!(r#"{{"/project":{{"note":"{n}"}}}}"#),
+                local_project(&format!(r#"{{"/project":{{"note":"{n}"}}}}"#)),
             )
             .unwrap();
             create_selected(&settings, &["projects.json"]).unwrap();
@@ -1026,7 +1033,7 @@ mod tests {
         fs::write(settings.join("groups.json"), "{}").unwrap();
         fs::write(
             settings.join("projects.json"),
-            r#"{"/project":{"note":"private text"}}"#,
+            local_project(r#"{"/project":{"note":"private text"}}"#),
         )
         .unwrap();
         let local = create(&settings).unwrap();
@@ -1064,7 +1071,7 @@ mod tests {
         fs::write(settings.join("groups.json"), r#"{"/project":"A"}"#).unwrap();
         fs::write(
             settings.join("last-workspace.json"),
-            r#"{"root":"/project","file":null}"#,
+            local_project(r#"{"root":"/project","file":null}"#),
         )
         .unwrap();
         let snapshot = create(&settings).unwrap();

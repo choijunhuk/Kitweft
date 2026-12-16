@@ -52,6 +52,37 @@ mod windows_cmd;
 pub mod workflow;
 pub mod worktrees;
 
+/// Git for Windows and certutil do not reliably accept Rust's canonical `\\?\` path spelling.
+pub(crate) fn native_tool_path(path: &std::path::Path) -> std::path::PathBuf {
+    #[cfg(windows)]
+    if let Some(text) = path.to_str() {
+        if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+            return format!(r"\\{rest}").into();
+        }
+        if let Some(rest) = text.strip_prefix(r"\\?\")
+            && rest.as_bytes().get(1..3) == Some(b":\\")
+            && rest.as_bytes()[0].is_ascii_alphabetic()
+        {
+            return rest.into();
+        }
+    }
+    path.to_path_buf()
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn native_tool_path_removes_verbatim_prefix() {
+    use std::path::Path;
+    assert_eq!(
+        native_tool_path(Path::new(r"\\?\C:\work tree")),
+        Path::new(r"C:\work tree")
+    );
+    assert_eq!(
+        native_tool_path(Path::new(r"\\?\UNC\server\share")),
+        Path::new(r"\\server\share")
+    );
+}
+
 fn private_temp(parent: &std::path::Path) -> std::io::Result<(std::path::PathBuf, std::fs::File)> {
     use std::{
         fs::OpenOptions,

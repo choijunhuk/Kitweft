@@ -100,9 +100,9 @@ pub fn apply(root: &Path, review: Review) -> io::Result<()> {
         drop(file);
         for (key, value) in [("user.name", review.name), ("user.email", review.email)] {
             let status = Command::new("git")
-                .current_dir(root)
+                .current_dir(crate::native_tool_path(root))
                 .args(["config", "--no-includes", "--file"])
-                .arg(&lock)
+                .arg(crate::native_tool_path(&lock))
                 .args(["--", key, &value])
                 .stdin(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())

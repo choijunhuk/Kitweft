@@ -604,6 +604,7 @@ mod tests {
                 &["config", "user.name", "Test"][..],
                 &["config", "user.email", "test@example.invalid"][..],
                 &["config", "commit.gpgsign", "false"][..],
+                &["config", "core.autocrlf", "false"][..],
             ] {
                 repo.run(args);
             }

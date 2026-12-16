@@ -27,7 +27,7 @@ pub struct Tree {
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     let output = Command::new("git")
         .arg("-C")
-        .arg(root)
+        .arg(crate::native_tool_path(root))
         .args(args)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
@@ -291,7 +291,8 @@ pub fn create(root: &Path, branch: &str) -> Result<PathBuf, String> {
     if target.symlink_metadata().is_ok() || marker.symlink_metadata().is_ok() {
         return Err("Worktree path or marker already exists".into());
     }
-    let target_str = target.to_str().ok_or("Non-UTF-8 target")?;
+    let git_target = crate::native_tool_path(&target);
+    let target_str = git_target.to_str().ok_or("Non-UTF-8 target")?;
     git(&root, &["worktree", "add", "-b", branch, "--", target_str]).map_err(|e| {
         if target.exists() {
             format!(
@@ -582,13 +583,14 @@ pub fn remove(root: &Path, target: &Path) -> Result<(), String> {
     }
     let (container, _) = container(&root)?;
     let marker = container.join(format!("branch-{}.owned", suffix(&branch)?));
+    let git_target = crate::native_tool_path(&target);
     git(
         &root,
         &[
             "worktree",
             "remove",
             "--",
-            target.to_str().ok_or("Non-UTF-8 target")?,
+            git_target.to_str().ok_or("Non-UTF-8 target")?,
         ],
     )?;
     fs::remove_file(marker)
@@ -1214,7 +1216,7 @@ mod tests {
     pub(super) fn command(root: &Path, args: &[&str]) {
         let output = Command::new("git")
             .arg("-C")
-            .arg(root)
+            .arg(crate::native_tool_path(root))
             .args(args)
             .stdout(Stdio::null())
             .output()
@@ -1476,7 +1478,14 @@ mod tests {
         assert!(remove(&main, &path).is_err());
         command(&main, &["restore", "file.txt"]);
         command(&path, &["restore", "file.txt"]);
-        command(&main, &["worktree", "lock", path.to_str().unwrap()]);
+        command(
+            &main,
+            &[
+                "worktree",
+                "lock",
+                crate::native_tool_path(&path).to_str().unwrap(),
+            ],
+        );
         assert!(
             list(&main)
                 .unwrap()
@@ -1495,7 +1504,14 @@ mod tests {
             .unwrap();
         assert!(missing.locked && !missing.available);
         fs::rename(&away, &path).unwrap();
-        command(&main, &["worktree", "unlock", path.to_str().unwrap()]);
+        command(
+            &main,
+            &[
+                "worktree",
+                "unlock",
+                crate::native_tool_path(&path).to_str().unwrap(),
+            ],
+        );
         fs::write(path.join("draft.txt"), "user data").unwrap();
         assert!(remove(&main, &path).is_err());
         assert_eq!(
@@ -1556,8 +1572,8 @@ mod tests {
                 "clone",
                 "-q",
                 "--bare",
-                main.to_str().unwrap(),
-                bare.to_str().unwrap(),
+                crate::native_tool_path(&main).to_str().unwrap(),
+                crate::native_tool_path(&bare).to_str().unwrap(),
             ],
         );
         command(
@@ -1568,7 +1584,7 @@ mod tests {
                 "-q",
                 "-b",
                 "linked",
-                linked.to_str().unwrap(),
+                crate::native_tool_path(&linked).to_str().unwrap(),
             ],
         );
         let rows = list(&linked).unwrap();

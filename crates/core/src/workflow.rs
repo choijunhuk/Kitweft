@@ -2589,7 +2589,8 @@ mod tests {
         while run.busy() {
             assert!(Instant::now() < until);
             run.tick();
-            std::thread::sleep(Duration::from_millis(15));
+            // Drain small PTY buffers promptly so the producer can finish on hosted runners.
+            std::thread::sleep(Duration::from_millis(1));
         }
         assert_eq!(run.steps[0].state, State::Passed);
         assert!(run.steps[0].log.lines().iter().any(|line| line == "20000"));
