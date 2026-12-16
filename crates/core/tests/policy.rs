@@ -598,10 +598,9 @@ fn shell_revocation_rejects_input_and_does_not_replay_queued_commands() {
             if frame.contains(&b'>') {
                 break;
             }
-            assert!(
-                shell.try_wait().unwrap().is_none(),
-                "cmd exited before producing a prompt"
-            );
+            if let Some(status) = shell.try_wait().unwrap() {
+                panic!("cmd exited before producing a prompt: {status}, {bytes} bytes");
+            }
             assert!(Instant::now() < deadline, "no cmd prompt in {bytes} bytes");
             std::thread::sleep(Duration::from_millis(10));
         }

@@ -240,6 +240,7 @@ impl Terminal {
         startup.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
         let mut inherited = [std::ptr::null_mut(); 2];
         let mut child_output = None;
+        let mut console_ends = None;
         let null_device: OwnedHandle;
         let pipes;
         let attributes;
@@ -302,8 +303,8 @@ impl Terminal {
                 return Err(io::Error::from_raw_os_error(hr));
             }
             let console = Console(pseudo);
-            drop(console_input);
-            drop(console_output);
+            // Retain the console endpoints through CreateProcessW.
+            console_ends = Some((console_input, console_output));
             attributes = Attributes::new(
                 PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE as usize,
                 console.0 as *const c_void,
@@ -366,6 +367,7 @@ impl Terminal {
                 &mut info,
             )
         })?;
+        drop(console_ends);
         drop(child_output);
         drop(env);
         let process = handle(info.hProcess)?;
@@ -599,7 +601,7 @@ mod tests {
     use super::*;
     #[test]
     fn command_mode_has_no_autorun_and_input_is_bounded() {
-        assert_eq!(command_line(None), "cmd.exe /D /Q /K");
+        assert_eq!(command_line(None), "cmd.exe /D");
         assert_eq!(
             command_line(Some("echo test")),
             r#"cmd.exe /D /Q /S /C "echo test""#

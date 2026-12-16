@@ -24,6 +24,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y zip unzip pkg-config libfontconfig-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev
+      - name: Check Windows shell input and permissions before building the UI
+        if: runner.os == 'Windows'
+        run: cargo test --locked -p kitweft-core --test policy shell_revocation -- --nocapture
       - name: Verify Rust formatting, Clippy, headless tests and workspace build
         run: cargo xtask check
       - name: Install universal Mac targets

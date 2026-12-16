@@ -132,7 +132,7 @@ pub fn cwd(path: &str) -> io::Result<&str> {
 pub fn command_line(script: Option<&str>) -> String {
     match script {
         Some(command) => format!("cmd.exe /D /Q /S /C \"{command}\""),
-        None => "cmd.exe /D /Q /K".into(),
+        None => "cmd.exe /D".into(),
     }
 }
 
@@ -201,6 +201,6 @@ mod tests {
             super::command_line(Some(r#""C:\Program Files\node.exe" "my app.js""#)),
             r#"cmd.exe /D /Q /S /C ""C:\Program Files\node.exe" "my app.js"""#
         );
-        assert_eq!(super::command_line(None), "cmd.exe /D /Q /K");
+        assert_eq!(super::command_line(None), "cmd.exe /D");
     }
 }
