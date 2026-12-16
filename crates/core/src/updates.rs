@@ -111,33 +111,86 @@ fn output(program: &str, args: &[&str]) -> io::Result<String> {
 }
 pub fn digest(path: &Path) -> io::Result<String> {
     #[cfg(windows)]
-    let native = crate::native_tool_path(path);
-    #[cfg(windows)]
-    let path = native.as_path();
-    let path = path
-        .to_str()
-        .ok_or_else(|| io::Error::other("Archive path must be UTF-8"))?;
-    #[cfg(target_os = "macos")]
-    let output = output("/usr/bin/shasum", &["-a", "256", path])?;
-    #[cfg(target_os = "linux")]
-    let output = output("sha256sum", &["--", path])?;
-    #[cfg(target_os = "windows")]
-    let output = output("certutil.exe", &["-hashfile", path, "SHA256"])?;
-    #[cfg(target_os = "windows")]
-    let hash = output
-        .lines()
-        .find(|line| line.trim().len() == 64 && line.trim().bytes().all(|b| b.is_ascii_hexdigit()))
-        .unwrap_or_default();
-    #[cfg(not(target_os = "windows"))]
-    let hash = output
-        .split_whitespace()
-        .next()
-        .unwrap_or_default()
-        .trim_start_matches('\\');
-    if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(io::Error::other("SHA-256 output invalid"));
+    return windows_digest(path);
+    #[cfg(not(windows))]
+    {
+        let path = path
+            .to_str()
+            .ok_or_else(|| io::Error::other("Archive path must be UTF-8"))?;
+        #[cfg(target_os = "macos")]
+        let output = output("/usr/bin/shasum", &["-a", "256", path])?;
+        #[cfg(target_os = "linux")]
+        let output = output("sha256sum", &["--", path])?;
+        let hash = output
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .trim_start_matches('\\');
+        if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(io::Error::other("SHA-256 output invalid"));
+        }
+        Ok(hash.to_ascii_lowercase())
     }
-    Ok(hash.to_ascii_lowercase())
+}
+#[cfg(windows)]
+fn windows_digest(path: &Path) -> io::Result<String> {
+    use std::io::Read;
+    use windows_sys::Win32::Security::Cryptography::{
+        BCRYPT_SHA256_ALGORITHM, BCryptCloseAlgorithmProvider, BCryptCreateHash, BCryptDestroyHash,
+        BCryptFinishHash, BCryptHashData, BCryptOpenAlgorithmProvider,
+    };
+
+    let mut file = fs::File::open(path)?;
+    let mut algorithm = std::ptr::null_mut();
+    let mut hash = std::ptr::null_mut();
+    let check = |status| {
+        if status < 0 {
+            Err(io::Error::other(format!(
+                "Windows SHA-256 failed: {status:#x}"
+            )))
+        } else {
+            Ok(())
+        }
+    };
+    let result = (|| {
+        check(unsafe {
+            BCryptOpenAlgorithmProvider(
+                &mut algorithm,
+                BCRYPT_SHA256_ALGORITHM,
+                std::ptr::null(),
+                0,
+            )
+        })?;
+        check(unsafe {
+            BCryptCreateHash(
+                algorithm,
+                &mut hash,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null(),
+                0,
+                0,
+            )
+        })?;
+        let mut buffer = [0u8; 64 * 1024];
+        loop {
+            let count = file.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            check(unsafe { BCryptHashData(hash, buffer.as_mut_ptr(), count as u32, 0) })?;
+        }
+        let mut bytes = [0u8; 32];
+        check(unsafe { BCryptFinishHash(hash, bytes.as_mut_ptr(), bytes.len() as u32, 0) })?;
+        Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    })();
+    if !hash.is_null() {
+        unsafe { BCryptDestroyHash(hash) };
+    }
+    if !algorithm.is_null() {
+        unsafe { BCryptCloseAlgorithmProvider(algorithm, 0) };
+    }
+    result
 }
 fn safe_entry(name: &str) -> bool {
     let name = name.trim_end_matches('/');
@@ -271,6 +324,24 @@ fn inspect_package(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[test]
+    fn digest_handles_empty_and_spaced_windows_paths() {
+        let dir = std::env::temp_dir().join(format!("kw hash {}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let file = dir.join("empty file.txt");
+        fs::write(&file, []).unwrap();
+        assert_eq!(
+            digest(&file).unwrap(),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        fs::write(&file, b"abc").unwrap();
+        assert_eq!(
+            digest(&file.canonicalize().unwrap()).unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn traversal_and_wrong_arch_are_rejected_before_tools() {
         assert!(!safe_entry("../escape"));

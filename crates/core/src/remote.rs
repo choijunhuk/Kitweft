@@ -2938,13 +2938,16 @@ mod tests {
         assert!(push_reviewed(&checkout, &second_review).is_err());
         local(
             &checkout,
+            &["config", "--local", "--unset-all", "remote.origin.pushurl"],
+        );
+        local(
+            &checkout,
             &[
                 "remote",
                 "set-url",
-                "--delete",
                 "--push",
                 "origin",
-                bare.to_str().unwrap(),
+                second.to_str().unwrap(),
             ],
         );
         fs::write(checkout.join("c.txt"), "changed HEAD\n").unwrap();

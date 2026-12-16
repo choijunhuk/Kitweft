@@ -96,6 +96,12 @@ fn listed(root: &Path) -> Result<Vec<WorktreeRecord>, String> {
             continue;
         }
         let path = path.ok_or("Git omitted a worktree path")?;
+        let path = path.canonicalize().unwrap_or_else(|_| {
+            path.parent()
+                .and_then(|parent| parent.canonicalize().ok())
+                .and_then(|parent| path.file_name().map(|name| parent.join(name)))
+                .unwrap_or(path)
+        });
         let head = if bare {
             head.unwrap_or_default()
         } else {

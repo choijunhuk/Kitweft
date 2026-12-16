@@ -587,6 +587,14 @@ fn shell_revocation_rejects_input_and_does_not_replay_queued_commands() {
             .starts_with("kw-shell-policy-")
     );
     let mut shell = Terminal::open(&root, 90, 24).unwrap();
+    // The PTY can accept input before an interactive shell has installed its signal handlers.
+    shell.write(b"echo ready > ready.txt\n").unwrap();
+    let ready = Instant::now() + Duration::from_secs(6);
+    while !root.join("ready.txt").is_file() {
+        shell.read_available().unwrap();
+        assert!(Instant::now() < ready, "shell did not become ready");
+        std::thread::sleep(Duration::from_millis(10));
+    }
     #[cfg(unix)]
     shell.write(b"echo queued > queued.txt\n").unwrap();
     let denied = Rules::load(&root).unwrap().toggle(Action::Shell).unwrap();

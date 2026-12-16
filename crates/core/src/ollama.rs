@@ -132,9 +132,14 @@ pub(crate) fn request(port: u16, request: Request<'_>) -> io::Result<Vec<u8>> {
         Request::Generate(body, _) => ("POST", "generate", body, 110, 4 * 1024 * 1024),
         Request::Embed(body) => ("POST", "embed", body, 30, 1024 * 1024),
     };
+    let state = match &request {
+        Request::Models(state) => *state,
+        Request::Generate(_, state) => Some(*state),
+        Request::Embed(_) => None,
+    };
     let addr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
     let mut stream = TcpStream::connect_timeout(&addr.into(), Duration::from_secs(2))?;
-    if let Request::Generate(_, state) | Request::Models(Some(state)) = request {
+    if let Some(state) = state {
         let mut lock = state
             .lock()
             .map_err(|_| io::Error::other("Connection unavailable"))?;
@@ -172,6 +177,14 @@ pub(crate) fn request(port: u16, request: Request<'_>) -> io::Result<Vec<u8>> {
                     io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
                 ) =>
             {
+                if let Some(state) = state {
+                    let lock = state
+                        .lock()
+                        .map_err(|_| io::Error::other("Connection unavailable"))?;
+                    if matches!(*lock, Connection::Stopped) {
+                        return Err(io::ErrorKind::Interrupted.into());
+                    }
+                }
                 continue;
             }
             Err(e) => return Err(e),

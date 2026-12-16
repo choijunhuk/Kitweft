@@ -682,8 +682,14 @@ mod semantic_tests {
         });
         let hits = semantic_at(&review, port).unwrap();
         server.join().unwrap();
-        assert_eq!(hits[0].path, first);
-        assert_eq!(hits[1].path, second);
+        assert_eq!(
+            Path::new(&hits[0].path).canonicalize().unwrap(),
+            first.canonicalize().unwrap()
+        );
+        assert_eq!(
+            Path::new(&hits[1].path).canonicalize().unwrap(),
+            second.canonicalize().unwrap()
+        );
         std::fs::write(&first, "changed").unwrap();
         assert!(semantic_at(&review, port).is_err());
         assert!(cosine(&[f64::MAX], &[f64::MAX]).is_err());
