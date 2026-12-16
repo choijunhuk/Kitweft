@@ -133,6 +133,7 @@ pub struct Terminal {
     input: SyncSender<Vec<u8>>,
     input_error: Receiver<io::Error>,
     stopped: bool,
+    supervised: bool,
 }
 
 impl Terminal {
@@ -152,10 +153,10 @@ impl Terminal {
                 .iter()
                 .map(|(name, secret)| (name.as_str(), secret.bytes())),
         )?;
-        Self::launch(root, cols, rows, Some(script), Some(env), None)
+        Self::launch(root, cols, rows, Some(script), Some(env), None, false)
     }
     pub fn open(root: &Path, cols: u16, rows: u16) -> io::Result<Self> {
-        Self::launch(root, cols, rows, None, None, None)
+        Self::launch(root, cols, rows, None, None, None, false)
     }
 
     pub fn service(root: &Path, cols: u16, rows: u16, command: &str) -> io::Result<Self> {
@@ -165,9 +166,20 @@ impl Terminal {
                 "expected one foreground command",
             ));
         }
-        Self::launch(root, cols, rows, Some(command), None, None)
+        Self::launch(root, cols, rows, Some(command), None, None, false)
     }
 
+    /// A short console job may exit before ConPTY paints its last frame.
+    /// The non-interactive supervisor needs the actual stdout and stderr bytes.
+    pub fn supervised(root: &Path, command: &str) -> io::Result<Self> {
+        if command.trim().is_empty() || command.chars().any(char::is_control) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "expected one foreground command",
+            ));
+        }
+        Self::launch(root, 96, 12, Some(command), None, None, true)
+    }
     pub(crate) fn remote(
         root: &Path,
         cols: u16,
@@ -175,7 +187,7 @@ impl Terminal {
         review: &crate::ssh::Review,
     ) -> io::Result<Self> {
         crate::ssh::check(root)?;
-        Self::launch(root, cols, rows, None, None, Some(review))
+        Self::launch(root, cols, rows, None, None, Some(review), false)
     }
     fn launch(
         root: &Path,
@@ -184,6 +196,7 @@ impl Terminal {
         script: Option<&str>,
         env: Option<crate::windows_cmd::PrivateEnvironment>,
         remote: Option<&crate::ssh::Review>,
+        supervised: bool,
     ) -> io::Result<Self> {
         let scope = crate::terminal::InputScope::new(root, remote.is_some())?;
         if cols == 0 || rows == 0 || cols > i16::MAX as u16 || rows > i16::MAX as u16 {
@@ -225,12 +238,13 @@ impl Terminal {
 
         let mut startup = STARTUPINFOEXW::default();
         startup.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
-        let mut null_handles = [std::ptr::null_mut(); 1];
+        let mut inherited = [std::ptr::null_mut(); 2];
+        let mut child_output = None;
         let null_device: OwnedHandle;
         let pipes;
         let attributes;
-        if env.is_some() {
-            // Only NUL is inherited. No protected output is ever connected to the terminal reader.
+        if env.is_some() || supervised {
+            // Protected services inherit only NUL. Supervisor jobs also inherit one output pipe.
             null_device = std::fs::OpenOptions::new()
                 .read(true)
                 .write(true)
@@ -238,17 +252,31 @@ impl Terminal {
                 .into();
             let nul = raw(&null_device);
             check(unsafe { SetHandleInformation(nul, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
-            null_handles[0] = nul;
+            inherited[0] = nul;
+            let output = if supervised && env.is_none() {
+                let (reader, writer) = pipe()?;
+                let out = raw(&writer);
+                check(unsafe {
+                    SetHandleInformation(out, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT)
+                })?;
+                inherited[1] = out;
+                child_output = Some(writer);
+                pipes = Some((None, None, reader));
+                out
+            } else {
+                pipes = None;
+                nul
+            };
+            let count = if child_output.is_some() { 2 } else { 1 };
             attributes = Attributes::new(
                 PROC_THREAD_ATTRIBUTE_HANDLE_LIST as usize,
-                null_handles.as_ptr().cast(),
-                std::mem::size_of_val(&null_handles),
+                inherited.as_ptr().cast(),
+                std::mem::size_of_val(&inherited[..count]),
             )?;
             startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
             startup.StartupInfo.hStdInput = nul;
-            startup.StartupInfo.hStdOutput = nul;
-            startup.StartupInfo.hStdError = nul;
-            pipes = None;
+            startup.StartupInfo.hStdOutput = output;
+            startup.StartupInfo.hStdError = output;
         } else {
             let (console_input, app_input) = pipe()?;
             let (app_output, console_output) = pipe()?;
@@ -281,7 +309,7 @@ impl Terminal {
                 console.0 as *const c_void,
                 std::mem::size_of::<HPCON>(),
             )?;
-            pipes = Some((console, app_input, app_output));
+            pipes = Some((Some(console), Some(app_input), app_output));
         }
         startup.lpAttributeList = attributes.ptr();
 
@@ -308,7 +336,7 @@ impl Terminal {
             .to_str()
             .ok_or_else(|| io::Error::other("Invalid Windows directory"))?)?;
         let cwd = wide(OsStr::new(plain));
-        let inherit_null_device = env.is_some();
+        let inherit_handles = env.is_some() || supervised;
         let env = if remote.is_some() {
             Some(crate::windows_cmd::PrivateEnvironment::ssh()?)
         } else {
@@ -321,7 +349,7 @@ impl Terminal {
                 line.as_mut_ptr(),
                 std::ptr::null(),
                 std::ptr::null(),
-                i32::from(inherit_null_device),
+                i32::from(inherit_handles),
                 CREATE_NO_WINDOW
                     | CREATE_SUSPENDED
                     | EXTENDED_STARTUPINFO_PRESENT
@@ -337,6 +365,7 @@ impl Terminal {
                 &mut info,
             )
         })?;
+        drop(child_output);
         drop(env);
         let process = handle(info.hProcess)?;
         let thread = handle(info.hThread)?;
@@ -365,6 +394,7 @@ impl Terminal {
                 input: mpsc::sync_channel(0).0,
                 input_error: mpsc::channel().1,
                 stopped: false,
+                supervised,
             });
         };
         const QUEUE: usize = 32;
@@ -373,6 +403,7 @@ impl Terminal {
         let (errors, input_error) = mpsc::sync_channel(1);
         let writer_scope = scope.clone();
         std::thread::spawn(move || {
+            let Some(app_input) = app_input else { return };
             while let Ok(bytes) = incoming.recv() {
                 let mut offset = 0;
                 while offset < bytes.len() {
@@ -427,7 +458,7 @@ impl Terminal {
         });
         Ok(Self {
             output: receiver,
-            console: Some(console),
+            console,
             eof: false,
             tail: Vec::new(),
             job,
@@ -438,6 +469,7 @@ impl Terminal {
             input: sender,
             input_error,
             stopped: false,
+            supervised,
         })
     }
 
@@ -512,6 +544,11 @@ impl Terminal {
         match unsafe { WaitForSingleObject(raw(&self.process), 0) } {
             WAIT_TIMEOUT => Ok(None),
             WAIT_OBJECT_0 => {
+                // Descendants may still hold a supervisor pipe after the foreground command exits.
+                if self.console.is_none() && !self.eof && !self.stopped && self.supervised {
+                    check(unsafe { TerminateJobObject(raw(&self.job), 1) })?;
+                    self.stopped = true;
+                }
                 self.close_console();
                 if !self.eof {
                     return Ok(None);

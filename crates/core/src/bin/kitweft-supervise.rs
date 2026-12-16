@@ -147,6 +147,9 @@ fn supervise_checked(
             return Ok(130);
         }
         check()?;
+        #[cfg(windows)]
+        let mut terminal = Terminal::supervised(&root, &config.command)?;
+        #[cfg(not(windows))]
         let mut terminal = Terminal::service(&root, 96, 12, &config.command)?;
         writeln!(
             output,
@@ -452,7 +455,8 @@ mod tests {
         );
         let text = String::from_utf8(output).unwrap();
         assert!(
-            text.contains("started pid=") && text.contains("exited pid=") && text.contains("done")
+            text.contains("started pid=") && text.contains("exited pid=") && text.contains("done"),
+            "{text:?}"
         );
         std::fs::remove_dir_all(root).unwrap();
     }
