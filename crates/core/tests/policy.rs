@@ -588,6 +588,24 @@ fn shell_revocation_rejects_input_and_does_not_replay_queued_commands() {
     );
     let mut shell = Terminal::open(&root, 90, 24).unwrap();
     // The PTY can accept input before an interactive shell has installed its signal handlers.
+    #[cfg(windows)]
+    {
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let mut bytes = 0;
+        loop {
+            let frame = shell.read_available().unwrap();
+            bytes += frame.len();
+            if frame.contains(&b'>') {
+                break;
+            }
+            assert!(
+                shell.try_wait().unwrap().is_none(),
+                "cmd exited before producing a prompt"
+            );
+            assert!(Instant::now() < deadline, "no cmd prompt in {bytes} bytes");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
     shell.write(b"echo ready > ready.txt\n").unwrap();
     let ready = Instant::now() + Duration::from_secs(6);
     while !root.join("ready.txt").is_file() {

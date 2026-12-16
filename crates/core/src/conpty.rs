@@ -350,7 +350,8 @@ impl Terminal {
                 std::ptr::null(),
                 std::ptr::null(),
                 i32::from(inherit_handles),
-                CREATE_NO_WINDOW
+                // ConPTY provides its own console. CREATE_NO_WINDOW would unset its console handle.
+                (if inherit_handles { CREATE_NO_WINDOW } else { 0 })
                     | CREATE_SUSPENDED
                     | EXTENDED_STARTUPINFO_PRESENT
                     | if env.is_some() {

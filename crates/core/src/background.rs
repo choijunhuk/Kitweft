@@ -134,19 +134,11 @@ mod tests {
     use super::*;
     #[test]
     fn companion_receives_only_reviewed_stdin_and_bounded_limits() {
-        use std::{fs, os::unix::fs::PermissionsExt};
+        use std::fs;
         let root = std::env::temp_dir().join(format!("kw-companion-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
-        let helper = root.join("helper");
-        fs::write(
-            &helper,
-            r#"#!/bin/sh
-printf '%s' "$*" > "$2/args"
-cat > "$2/text"
-"#,
-        )
-        .unwrap();
-        fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
+        // Do not execute a just-written file while another test is forking on Linux.
+        let helper = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/supervisor-stdin");
         let p = Profile {
             name: "test".into(),
             project: root.clone(),

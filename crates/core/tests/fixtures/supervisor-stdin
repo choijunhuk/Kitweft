@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+test "$1" = --root
+case "$2" in
+  */kw-companion-[0-9]*) ;;
+  *) exit 2 ;;
+esac
+printf '%s' "$*" > "$2/args"
+cat > "$2/text"
