@@ -45,9 +45,9 @@ fn entry(home: &Path, label: &str) -> io::Result<Entry> {
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home.join(".config"));
-        return Ok(Entry::File(
+        Ok(Entry::File(
             config.join("autostart").join(format!("{label}.desktop")),
-        ));
+        ))
     }
     #[cfg(windows)]
     {

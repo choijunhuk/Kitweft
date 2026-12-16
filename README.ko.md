@@ -6,7 +6,7 @@
 
 Kitweft는 Rust로 만든 로컬 개발 작업 공간입니다. 프로젝트를 탐색하고 코드를 편집한 뒤 Git 변경, 서비스, AI 작업과 사용량을 같은 앱에서 확인합니다.
 
-[GitHub 릴리스](https://github.com/choijunhuk/Kitweft/releases) · **Apple Silicon Mac 한정 프리뷰**입니다. 임시 서명된 앱으로 Apple 공증을 받지 않아 macOS에서 실행이 차단될 수 있습니다. Windows·Linux·Intel Mac 실기기 검증은 아직 진행 중입니다.
+**[Apple Silicon Mac 다운로드 (ZIP)](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev/Kitweft-macos-universal-preview.zip)** · [릴리스 안내 및 SHA-256](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev) · **Apple Silicon Mac 한정 프리뷰**입니다. 임시 서명된 앱으로 Apple 공증을 받지 않아 macOS에서 실행이 차단될 수 있습니다. Windows·Linux·Intel Mac 실기기 검증은 아직 진행 중입니다.
 
 [Rust 설치·복구](docs/packaging.md#local-installation-and-recovery) · [배포 현황](docs/site/index.html) · [빌드와 패키징](docs/packaging.md) · [검증 기록](docs/verification.md)
 

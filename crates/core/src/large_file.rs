@@ -85,10 +85,10 @@ fn unsupported_metadata(path: &Path, metadata: &fs::Metadata) -> io::Result<bool
             if filled < 0 {
                 return Err(io::Error::last_os_error());
             }
-            return Ok(names[..filled as usize]
+            Ok(names[..filled as usize]
                 .split(|b| *b == 0)
                 .filter(|s| !s.is_empty())
-                .any(|n| n != b"security.selinux"));
+                .any(|n| n != b"security.selinux"))
         }
         #[cfg(not(target_os = "linux"))]
         Ok(count > 0)

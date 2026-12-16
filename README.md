@@ -6,7 +6,7 @@
 
 Kitweft is a local Rust workspace for editing code, reviewing Git changes and managing projects, services and AI sessions.
 
-[GitHub Releases](https://github.com/choijunhuk/Kitweft/releases) · **Limited macOS preview** for Apple Silicon. The app uses an ad hoc signature and has no Apple notarization. macOS may block it. Windows, Linux and Intel Mac runtime testing is pending.
+**[Download for Apple Silicon Mac (ZIP)](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev/Kitweft-macos-universal-preview.zip)** · [Release notes and SHA-256](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev) · **Limited macOS preview** for Apple Silicon. The app uses an ad hoc signature and has no Apple notarization. macOS may block it. Windows, Linux and Intel Mac runtime testing is pending.
 
 [Rust installer and rollback](docs/packaging.md#local-installation-and-recovery) · [Release status](docs/site/index.html) · [Build and package](docs/packaging.md) · [Verification record](docs/verification.md)
 

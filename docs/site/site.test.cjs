@@ -10,7 +10,7 @@ const sample = {schema:1,releases:[
   {status:'published',verified:false,platform:'linux',architecture:'x64',version:'v1.0.0',sha256:'c'.repeat(64),url:'https://github.com/example/kitweft/releases/download/v1.0.0/app.zip'},
   {status:'published',verified:true,installed:true,launched:true,platform:'linux',architecture:'x64',version:'v1.0.0',sha256:'d'.repeat(64),url:'https://example.invalid/app.zip'}
 ]};
-test('the checked-in site advertises no public file', () => assert.deepEqual(verifiedBuilds(empty), []));
+test('the limited preview is excluded from automatic channel recommendations', () => assert.deepEqual(verifiedBuilds(empty), []));
 test('only published verified GitHub downloads render', () => assert.equal(verifiedBuilds(sample).length, 1));
 test('unknown architecture never selects an incompatible build', () => {
   const items = verifiedBuilds(sample);
@@ -105,4 +105,12 @@ test('alpha device matrix separates local installation from untested targets', (
 
 test('requires explicit release channel', () => {
   assert.deepEqual(verifiedBuilds({schema:1,releases:[{...sample.releases[0],channel:undefined}]}), []);
+});
+
+test('manual Mac preview links to the published asset and its release notes', () => {
+  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+  const base='https://github.com/choijunhuk/Kitweft/releases/';
+  assert.ok(html.includes(base+'download/v0.1.0-dev/Kitweft-macos-universal-preview.zip'));
+  assert.ok(html.includes(base+'tag/v0.1.0-dev'));
+  assert.ok(html.includes('data-text="previewWarning"'));
 });
