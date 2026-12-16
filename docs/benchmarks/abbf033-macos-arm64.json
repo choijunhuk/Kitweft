@@ -1,0 +1,35 @@
+{
+  "arch": "arm64",
+  "cold": "not measured",
+  "first_ms": 834.464709,
+  "idle": {
+    "mean_rss_bytes": 87234969.6,
+    "sampled_cpu_percent": 0.09990887692820773,
+    "samples": 60,
+    "seconds": 60.054723709,
+    "tree_mean_rss_bytes": 87234969.6
+  },
+  "machine": {
+    "arch": "aarch64",
+    "cpu_model": "Apple M3 Max",
+    "gpu": [
+      "Apple M3 Max"
+    ],
+    "logical_cpus": 14,
+    "memory_mib": 36864,
+    "os": "macos"
+  },
+  "release": "25.6.0",
+  "system": "Darwin",
+  "warm": {
+    "median_ms": 213.24491600000002,
+    "ms": [
+      205.066125,
+      220.686209,
+      213.24491600000002,
+      204.045708,
+      213.854208
+    ],
+    "p95_ms": 220.686209
+  }
+}

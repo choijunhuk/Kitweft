@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+test "$*" = 'app-server --stdio'
+root=$(cat "$HOME/project")
+while IFS= read -r request; do
+ case "$request" in
+  *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
+  *'"method":"initialized"'*) ;;
+  *'"method":"thread/list"'*) printf '{"id":2,"result":{"data":[{"id":"fixture","cwd":"%s","name":"Old project turn"}]}}\n' "$root" ;;
+  *'"method":"thread/read"'*) printf '{"id":3,"result":{"thread":{"id":"fixture","cwd":"%s"}}}\n' "$root" ;;
+  *'"method":"thread/turns/list"'*) echo '{"id":4,"result":{"data":[{"items":[{"type":"userMessage","content":[{"text":"private prompt"}]},{"type":"agentMessage","text":"선택한 답변"}]}]}}' ;;
+  *) touch "$HOME/unexpected"; exit 1 ;;
+ esac
+done

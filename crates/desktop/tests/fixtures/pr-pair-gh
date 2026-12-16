@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+test "$1 $2 $3" = 'api --method GET'
+case "$4" in
+  repos/fixture/pair/pulls/1[12]/files\?per_page=100\&page=1)
+    echo '[{"filename":"공통.rs","status":"modified"}]' ;;
+  repos/fixture/pair/pulls/1[12])
+    printf '{"number":%s,"state":"open","changed_files":1,"head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"ref":"main","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","repo":{"full_name":"fixture/pair"}}}\n' "${4##*/}" ;;
+  repos/fixture/pair/pulls/13) echo '{"number":13,"state":"closed"}' ;;
+  *) exit 1 ;;
+esac

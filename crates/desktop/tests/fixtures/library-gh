@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+test "$1 $2 $3" = 'api --method GET'
+case "$4" in
+  repos/fixture/library/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)
+    mkdir "$HOME/commit"
+    test "$5" = --jq
+    echo '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tree":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}' ;;
+  repos/fixture/library/git/trees/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\?recursive=1)
+    mkdir "$HOME/tree"
+    test "$5" = --jq
+    echo '{"truncated":false,"files":[{"path":"demo/SKILL.md","mode":"100644","type":"blob","size":24,"sha":"cccccccccccccccccccccccccccccccccccccccc"}]}' ;;
+  repos/fixture/library/git/blobs/cccccccccccccccccccccccccccccccccccccccc)
+    mkdir "$HOME/blob"
+    test "$5 $6" = '-H Accept: application/vnd.github.raw+json'
+    printf '검토한 외부 문서\n' ;;
+  *) exit 1 ;;
+esac

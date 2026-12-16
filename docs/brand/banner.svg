@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 280" width="1280" height="280" role="img" aria-labelledby="heading summary">
+  <title id="heading">Kitweft</title>
+  <desc id="summary">Your entire development ecosystem. One place.</desc>
+  <rect width="1280" height="280" rx="24" fill="#0d1717"/>
+  <g transform="translate(34 56) scale(1.75)">  <rect width="96" height="96" rx="23" fill="#0d1717"/>
+  <path fill="#f4faf8" d="M20 18h13v42L20 73zM47 53l10-10 26 34H66z"/>
+  <path fill="#70e4c1" d="M20 78v-1l14-14 43-45H59L20 59z"/>
+  <path fill="#0d1717" d="M19 54l15-15v7L19 61z"/>
+</g>
+  <g font-family="Inter, Helvetica, Arial, sans-serif">
+    <text x="218" y="141" fill="#f4faf8" font-size="94" font-weight="700" letter-spacing="-4">Kitweft</text>
+    <text x="223" y="198" fill="#b9d0c9" font-size="26">Your entire development ecosystem. One place.</text>
+  </g>
+  <g fill="none" stroke-width="3">
+    <path stroke="#284b44" d="M872 0l250 280"/>
+    <path stroke="#284b44" d="M899 0l250 280"/>
+    <path stroke="#284b44" d="M926 0l250 280"/>
+    <path stroke="#284b44" d="M953 0l250 280"/>
+    <path stroke="#284b44" d="M980 0l250 280"/>
+    <path stroke="#284b44" d="M1007 0l250 280"/>
+    <path stroke="#284b44" d="M1034 0l250 280"/>
+    <path stroke="#284b44" d="M1061 0l250 280"/>
+    <path stroke="#407465" d="M1086 0l-250 280"/>
+    <path stroke="#407465" d="M1110 0l-250 280"/>
+    <path stroke="#407465" d="M1134 0l-250 280"/>
+    <path stroke="#70e4c1" d="M1158 0l-250 280"/>
+    <path stroke="#407465" d="M1182 0l-250 280"/>
+    <path stroke="#407465" d="M1206 0l-250 280"/>
+    <path stroke="#407465" d="M1230 0l-250 280"/>
+    <path stroke="#407465" d="M1254 0l-250 280"/>
+  </g>
+</svg>

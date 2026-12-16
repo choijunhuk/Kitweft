@@ -1,0 +1,8 @@
+/target/
+/.omx/
+/graft/
+.DS_Store
+__pycache__/
+/.omc/
+
+/.serena/

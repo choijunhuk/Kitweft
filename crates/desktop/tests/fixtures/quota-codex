@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+test "$*" = 'app-server --stdio'
+echo started >> "$HOME/codex-launches"
+while IFS= read -r request; do
+  case "$request" in
+    *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
+    *'"method":"initialized"'*) ;;
+    *'"method":"thread/list"'*) echo '{"id":2,"result":{"data":[]}}' ;;
+    *'"method":"account/rateLimits/read"'*) echo '{"id":3,"result":{"rateLimits":{"primary":{"usedPercent":100}}}}' ;;
+    *) exit 2 ;;
+  esac
+done

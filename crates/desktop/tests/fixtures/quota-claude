@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+case " $* " in
+  *' --output-format stream-json --verbose '*) ;;
+  *) exit 3 ;;
+esac
+case "$(cat)" in
+  reject)
+    echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","utilization":1}}'
+    echo '{"type":"result","is_error":true,"result":"limit","total_cost_usd":0}'
+    exit 1 ;;
+  warn) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed_warning","utilization":0.85}}' ;;
+  unknown) ;;
+  *) exit 4 ;;
+esac
+echo '{"type":"result","result":"fixture answer","total_cost_usd":0.01,"usage":{"input_tokens":4,"output_tokens":1}}'
