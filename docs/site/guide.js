@@ -6,7 +6,7 @@ const SECTIONS = [
 const GUIDE = {
   en: {
     download:'Downloads', language:'Language', eyebrow:'Documentation', title:'Kitweft guide',
-    intro:'The current build is a local development preview. Public downloads will appear only after device verification and publication.',
+    intro:'Kitweft v0.1.0-dev is a limited Apple Silicon Mac preview. The app is ad hoc signed without Apple notarization. macOS may block launch.',
     footer:'Local-first development preview.',
     sections:[
       {title:'Get started',body:[
@@ -32,12 +32,12 @@ const GUIDE = {
       {title:'Develop Kitweft',body:[
         'The desktop and core crates form a Rust workspace. Use the pinned toolchain and native operating-system build prerequisites. Run cargo test --locked -p kitweft-core for core logic and cargo check --locked -p kitweft-desktop for a headless desktop compile.',
         'cargo xtask check runs formatting, strict Clippy, headless tests and a native build. It does not prove window behavior. cargo xtask package creates local preview archives, installers and checksums. Device installation and input testing are separate release checks.',
-        'The release manifest is empty. Do not add a public download until the exact archive has a verified hash, matching OS and CPU, successful installation and launch, and a published asset URL.'
+        'The Mac preview is a manual download. Automatic update channels remain empty pending wider verification.'
       ]},
       {title:'External tools and plugin manifests',body:[
         'Built-in adapters discover installed programs. A custom adapter contains a name, absolute executable path and literal arguments. Preview the executable and resolved arguments before each launch. A repository file is never executed during discovery.',
         'Versioned declarative adapter manifests use schema 1 with name, publisher, version, executable, arguments and unsigned:true. Import shows provenance and changes before confirmation. Changing executable or arguments requires another approval. Export creates a new file without credentials.',
-        'Imported manifests are unsigned. They do not install software or run code automatically. A marketplace, verified signatures and remote distribution are not available in this preview.'
+        'Review the publisher and requested permissions before importing. Project MCP registrations pin the executable digest. Verify the new file before accepting a change.'
       ]},
       {title:'Rust API reference',body:[
         'The core crate is an internal Rust API and has no stability guarantee yet. extensions::preview_import checks an unsigned manifest. extensions::apply_import rechecks the manifest and local registration before saving. extensions::export_manifest writes a new declarative file.',
@@ -45,6 +45,7 @@ const GUIDE = {
         'search_index::update builds a bounded opt-in hashed candidate index. search_index::query verifies candidate hits against current files. supervisor::status_at and stop_at use a run identity and cooperative request. No function accepts a PID from a saved record as authority to signal another process.'
       ]},
       {title:'Development changelog',body:[
+        '2026-12-17 · v0.1.0-dev. The Apple Silicon preview includes a native editor, local Git review, terminals and editable AI handoffs.',
         '2026-12-16 · b61889a. Local preview packaging and the offline locked-license inventory were updated. This commit does not publish a release.',
         '2026-12-16 · eb7eeff. Local AI review, external-effect and service ownership paths were expanded. The exact commit records the source changes.',
         '2026-12-16 · e04053f. Download selection began requiring published status, verified installation and launch evidence. The checked-in release list remains empty.'
@@ -53,7 +54,7 @@ const GUIDE = {
   },
   ko: {
     download:'다운로드', language:'언어', eyebrow:'문서', title:'Kitweft 사용 안내',
-    intro:'현재 빌드는 로컬 개발 미리보기입니다. 공개 다운로드는 기기 검증과 게시가 끝난 뒤에만 표시됩니다.',
+    intro:'Kitweft v0.1.0-dev는 Apple Silicon Mac 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
     footer:'로컬 중심 개발 미리보기.',
     sections:[
       {title:'시작하기',body:[
@@ -79,12 +80,12 @@ const GUIDE = {
       {title:'Kitweft 개발',body:[
         '데스크톱과 코어 크레이트는 Rust 작업 공간을 이룹니다. 고정된 툴체인과 OS별 네이티브 빌드 도구를 준비하세요. 코어에는 cargo test --locked -p kitweft-core, 화면 실행 없는 데스크톱 컴파일에는 cargo check --locked -p kitweft-desktop을 사용합니다.',
         'cargo xtask check는 포맷, 엄격한 Clippy, 헤드리스 테스트와 네이티브 빌드를 실행합니다. 창 동작을 증명하지는 않습니다. cargo xtask package는 로컬 미리보기 압축 파일과 설치기, 체크섬을 만듭니다. 기기 설치와 입력 테스트는 별도 출시 검사입니다.',
-        '릴리스 목록은 비어 있습니다. 정확한 아카이브의 해시, OS·CPU 일치, 설치와 실행, 게시된 파일 URL을 검증하기 전에는 공개 다운로드를 추가하지 마세요.'
+        'Mac 프리뷰는 직접 다운로드할 수 있습니다. 추가 검증 전까지 자동 업데이트 채널에는 등록하지 않습니다.'
       ]},
       {title:'외부 도구와 플러그인 선언',body:[
         '내장 어댑터는 설치된 프로그램을 찾습니다. 사용자 정의 어댑터에는 이름, 절대 실행 경로, 리터럴 인자가 들어갑니다. 실행 전에 경로와 최종 인자를 확인하세요. 탐색 중에는 저장소 파일을 실행하지 않습니다.',
         '버전이 있는 선언 파일은 schema 1과 name, publisher, version, executable, arguments, unsigned:true를 사용합니다. 가져오기 전에 출처와 변경 사항을 보여줍니다. 실행 경로나 인자가 바뀌면 다시 승인해야 합니다. 내보내기는 자격 증명을 제외한 새 파일을 만듭니다.',
-        '가져온 선언은 서명되지 않았습니다. 소프트웨어를 설치하거나 코드를 자동 실행하지 않습니다. 이 미리보기에는 마켓플레이스, 검증된 서명, 원격 배포가 없습니다.'
+        '확장을 가져오기 전에 게시자와 요청 권한을 확인하세요. 프로젝트 MCP는 실행 파일의 해시를 저장합니다. 변경 승인 전 새 파일을 확인하세요.'
       ]},
       {title:'Rust API 안내',body:[
         '코어 크레이트는 내부 Rust API이며 아직 안정성 보장이 없습니다. extensions::preview_import는 서명되지 않은 선언을 검사합니다. apply_import는 선언과 로컬 등록을 다시 확인한 뒤 저장합니다. export_manifest는 새 선언 파일을 만듭니다.',
@@ -92,6 +93,7 @@ const GUIDE = {
         'search_index::update는 크기가 제한된 선택형 해시 후보 인덱스를 만듭니다. query는 현재 파일을 다시 읽어 결과를 확인합니다. supervisor::status_at과 stop_at은 실행 ID와 협조적 요청을 사용합니다. 저장된 PID만으로 다른 프로세스에 종료 신호를 보내지 않습니다.'
       ]},
       {title:'개발 변경 기록',body:[
+        '2026-12-17 · v0.1.0-dev. Apple Silicon용 프리뷰에서 편집기, Git 검토, 터미널과 AI 인계 초안을 사용할 수 있습니다.',
         '2026-12-16 · b61889a. 로컬 미리보기 패키징과 오프라인 잠금 파일 라이선스 점검을 갱신했습니다. 공개 릴리스는 게시하지 않았습니다.',
         '2026-12-16 · eb7eeff. 로컬 AI 검토, 외부 효과, 서비스 소유권 처리 경로를 확장했습니다. 정확한 변경은 해당 커밋에 기록되어 있습니다.',
         '2026-12-16 · e04053f. 다운로드 선택에 게시 상태와 설치·실행 검증 근거를 요구하도록 변경했습니다. 저장소의 공개 릴리스 목록은 비어 있습니다.'
@@ -100,7 +102,7 @@ const GUIDE = {
   },
   ja: {
     download:'ダウンロード', language:'言語', eyebrow:'ドキュメント', title:'Kitweft ガイド',
-    intro:'現在のビルドはローカル開発プレビューです。公開ダウンロードは端末での検証と公開が完了してから表示します。',
+    intro:'Kitweft v0.1.0-dev は Apple Silicon Mac 限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
     footer:'ローカル中心の開発プレビュー。',
     sections:[
       {title:'はじめに',body:[
@@ -126,12 +128,12 @@ const GUIDE = {
       {title:'Kitweft の開発',body:[
         'デスクトップとコアのクレートは Rust ワークスペースです。固定されたツールチェーンと OS 固有のビルドツールを用意します。コアには cargo test --locked -p kitweft-core、画面を開かないデスクトップのコンパイルには cargo check --locked -p kitweft-desktop を使います。',
         'cargo xtask check はフォーマット、厳格な Clippy、ヘッドレステスト、ネイティブビルドを実行します。ウィンドウの動作までは証明しません。cargo xtask package はローカルプレビューのアーカイブ、インストーラー、チェックサムを作ります。端末へのインストールと入力テストは別のリリース確認です。',
-        'リリース一覧は空です。正確なアーカイブのハッシュ、OS・CPU の一致、インストールと起動、公開済みアセット URL を確認するまで公開ダウンロードを追加しないでください。'
+        'Mac プレビューは手動ダウンロードです。追加検証が完了するまで自動更新チャンネルには掲載しません。'
       ]},
       {title:'外部ツールとプラグイン宣言',body:[
         '組み込みアダプターはインストール済みプログラムを検出します。カスタムアダプターには名前、絶対パスの実行ファイル、リテラル引数が含まれます。起動前に実行ファイルと展開後の引数を確認します。探索中にリポジトリのファイルは実行しません。',
         'バージョン付き宣言は schema 1 と name、publisher、version、executable、arguments、unsigned:true を使います。インポート前に出所と変更を表示します。実行ファイルや引数が変われば再承認が必要です。エクスポートでは認証情報を含まない新規ファイルを作ります。',
-        'インポートした宣言には署名がありません。ソフトウェアのインストールやコードの自動実行は行いません。このプレビューにはマーケットプレイス、検証済み署名、リモート配布はありません。'
+        'インポート前に発行元と権限を確認してください。プロジェクトの MCP は実行ファイルのハッシュを保存します。変更を承認する前に新しいファイルを確認してください。'
       ]},
       {title:'Rust API リファレンス',body:[
         'コアクレートは内部 Rust API で、まだ安定性を保証しません。extensions::preview_import は未署名の宣言を検査します。apply_import は宣言とローカル登録を再確認して保存します。export_manifest は新しい宣言ファイルを作ります。',
@@ -139,6 +141,7 @@ const GUIDE = {
         'search_index::update は上限付きの任意のハッシュ候補インデックスを作ります。query は現在のファイルで結果を再確認します。supervisor::status_at と stop_at は実行 ID と協調的な要求を使います。保存された PID だけを根拠に他のプロセスへ停止シグナルを送りません。'
       ]},
       {title:'開発変更履歴',body:[
+        '2026-12-17 · v0.1.0-dev。Apple Silicon プレビューにはエディター、Git レビュー、ターミナルと AI 引き継ぎ下書きが含まれます。',
         '2026-12-16 · b61889a。ローカルプレビューのパッケージ化とオフラインのロック済みライセンス一覧を更新しました。このコミットはリリースを公開しません。',
         '2026-12-16 · eb7eeff。ローカル AI 確認、外部効果、サービスの所有権処理を拡張しました。正確な変更は当該コミットに記録されています。',
         '2026-12-16 · e04053f。ダウンロード選択に公開状態とインストール・起動の検証証拠を要求するよう変更しました。公開リリース一覧は空のままです。'
@@ -147,7 +150,7 @@ const GUIDE = {
   },
   zh: {
     download:'下载', language:'语言', eyebrow:'文档', title:'Kitweft 使用指南',
-    intro:'当前版本是本地开发预览版。只有完成设备验证和发布后，才会显示公开下载。',
+    intro:'Kitweft v0.1.0-dev 仅在 Apple Silicon Mac 上完成运行验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
     footer:'以本地为中心的开发预览版。',
     sections:[
       {title:'开始使用',body:[
@@ -173,12 +176,12 @@ const GUIDE = {
       {title:'开发 Kitweft',body:[
         '桌面和核心 crate 组成 Rust 工作区。请安装固定工具链和操作系统所需的原生构建工具。使用 cargo test --locked -p kitweft-core 测试核心逻辑，使用 cargo check --locked -p kitweft-desktop 在不打开窗口的情况下检查桌面编译。',
         'cargo xtask check 执行格式、严格 Clippy、无界面测试和原生构建，但不能证明窗口行为。cargo xtask package 生成本地预览归档、安装程序及校验值。设备安装和输入测试属于单独的发布检查。',
-        '公开发布列表为空。在确认精确归档的哈希、系统和处理器匹配、安装与启动成功，以及已发布资源地址之前，请勿添加公开下载。'
+        'Apple Silicon Mac 预览版可通过 GitHub 手动下载。在更广泛的设备验证完成之前，自动更新渠道将保持为空。'
       ]},
       {title:'外部工具与插件声明',body:[
         '内置适配器发现已安装的程序。自定义适配器包含名称、可执行文件绝对路径和原样参数。启动前预览可执行文件及解析后的参数。发现过程中不会执行仓库文件。',
         '带版本的声明使用 schema 1，以及 name、publisher、version、executable、arguments 和 unsigned:true。导入前显示来源和变更。可执行文件或参数变化时必须重新批准。导出会创建不含凭据的新文件。',
-        '导入的声明没有签名，不会自动安装软件或执行代码。此预览版尚无插件市场、已验证签名和远程分发。'
+        '导入前请检查发布者和请求的权限。项目 MCP 注册会保存可执行文件的哈希。批准更改前请验证新文件。'
       ]},
       {title:'Rust API 参考',body:[
         '核心 crate 属于内部 Rust API，目前不保证稳定性。extensions::preview_import 检查未签名声明。apply_import 重新检查声明与本地注册后保存。export_manifest 创建新的声明文件。',
@@ -186,6 +189,7 @@ const GUIDE = {
         'search_index::update 创建有数量限制的可选哈希候选索引。query 对照当前文件验证结果。supervisor::status_at 和 stop_at 使用运行 ID 与协作式请求，不会仅凭保存的 PID 向其他进程发送终止信号。'
       ]},
       {title:'开发更新记录',body:[
+        '2026-12-17 · v0.1.0-dev。Apple Silicon 预览版包含本地编辑器、Git 审查、终端和可编辑的 AI 交接草稿。',
         '2026-12-16 · b61889a。更新本地预览打包与离线锁定依赖许可证清单。此提交未发布公开版本。',
         '2026-12-16 · eb7eeff。扩展本地 AI 检查、外部效果与服务所有权处理。准确变更记录在对应提交中。',
         '2026-12-16 · e04053f。下载选择开始要求已发布状态以及安装和启动验证证据。仓库中的公开发布列表仍为空。'
