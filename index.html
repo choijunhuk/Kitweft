@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kitweft — Downloads</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Kitweft home"><img class="brand-mark" src="assets/mark.svg" alt="" width="34" height="34"><span>Kitweft</span></a>
+      <nav class="toplinks"><a id="docs-link" href="guide.html" data-text="docs">Documentation</a></nav>
+      <label class="language"><span data-text="language">Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh">简体中文</option></select></label>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow" data-text="eyebrow">Developer workspace</p>
+        <h1 data-text="title">Everything you build, in one place.</h1>
+        <p class="intro" data-text="intro">Kitweft brings local projects, Git, development tools and AI coding agents into one desktop workspace.</p>
+      </section>
+      <section class="downloads" aria-labelledby="download-title">
+        <div class="section-head"><div><p class="eyebrow" data-text="downloadEyebrow">Downloads</p><h2 id="download-title" data-text="downloadTitle">Choose your computer</h2></div><span id="release-status" class="status" role="status">No channel builds yet</span></div>
+        <div class="recommendation">
+          <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev/Kitweft-macos-universal-preview.zip" data-text="previewZip">Download for Apple Silicon · v0.1.0-dev (ZIP)</a>
+          <p data-text="previewWarning">Ad hoc signature only. Apple has not notarized this preview. macOS may block launch.</p>
+          <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev" data-text="releaseLink">Release notes and checksums</a>
+        </div>
+        <div class="selectors">
+          <label><span data-text="osLabel">Operating system</span><select id="platform"><option value="unknown">Choose manually</option><option value="macos">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
+          <label><span data-text="archLabel">Processor</span><select id="architecture"><option value="auto">Detect when possible</option><option value="x64">Intel / AMD 64-bit</option><option value="arm64">ARM 64-bit</option></select></label>
+          <label><span data-text="channel">Release channel</span><select id="channel"><option data-text="autoChannel" value="auto">Stable first</option><option value="stable">Stable</option><option value="beta">Beta</option><option value="nightly">Nightly</option></select></label>
+        </div>
+        <div id="recommendation" class="recommendation" aria-live="polite"></div>
+        <div id="builds" class="builds"></div>
+        <p class="footnote" data-text="manual">The processor selector stays available when automatic detection is uncertain.</p>
+      </section>
+      <details class="workspace-demo">
+        <summary data-text="previewScreen">See the macOS workspace</summary>
+        <img id="workspace-screen" width="2560" height="1744" loading="lazy" alt="Split Rust editors and a Git terminal in Kitweft">
+        <a id="workspace-animation" href="assets/workspace-en.gif" data-text="walkthrough">Watch the file switching and Git walkthrough (GIF)</a>
+      </details>
+      <section class="verification" aria-labelledby="matrix-title">
+        <h2 id="matrix-title" data-text="matrix">Preview verification</h2>
+        <p data-text="limits">Local build only. Minimum OS and graphics requirements remain unverified.</p>
+        <div class="matrix-scroll" tabindex="0" role="region" aria-labelledby="matrix-title">
+          <table>
+            <caption>Kitweft · v0.1.0-dev · macOS 26.6.2 · arm64 · ZIP</caption>
+            <thead><tr><th scope="col" data-text="platformTitle">Platform</th><th scope="col" data-text="buildTitle">Build</th><th scope="col" data-text="installCheck">Install</th><th scope="col" data-text="launchTitle">Launch</th></tr></thead>
+            <tbody id="verification-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="support" aria-labelledby="support-title">
+        <p class="eyebrow" data-text="supportEyebrow">Help</p><h2 id="support-title" data-text="supportTitle">Installation and verification</h2>
+        <div class="support-grid"><div><h3 data-text="installTitle">Install</h3><p data-text="installBody">Download the build for your operating system and processor. Extract the archive and follow its included instructions.</p></div><div><h3 data-text="verifyTitle">Verify</h3><p data-text="verifyBody">Compare the downloaded file's SHA-256 value with the value shown beside its link.</p></div><div><h3 data-text="helpTitle">Need help?</h3><p data-text="helpBody">The source repository and support channel will be linked when a public release is available.</p></div></div>
+      </section>
+    </main>
+    <footer><a href="https://github.com/choijunhuk/Kitweft">Kitweft</a><a href="https://github.com/choijunhuk/Kitweft/issues">GitHub Issues</a><span data-text="footer">Local first. Public downloads appear after verification.</span></footer>
+  </div>
+</body>
+</html>
