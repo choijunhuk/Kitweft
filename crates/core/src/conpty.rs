@@ -279,6 +279,8 @@ impl Terminal {
             startup.StartupInfo.hStdOutput = output;
             startup.StartupInfo.hStdError = output;
         } else {
+            // Explicit null handles let ConPTY supply stdio even when the parent redirects it.
+            startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
             let (console_input, app_input) = pipe()?;
             let (app_output, console_output) = pipe()?;
             for endpoint in [&console_input, &app_input, &app_output, &console_output] {
