@@ -47,6 +47,8 @@ Run `cargo test --locked -p kitweft-core --lib updates::installer` to check synt
 
 ### Check a local preview with Rust
 
+Native CI runs this check on the newly built archive before artifact upload. It does not verify desktop launch or device compatibility.
+
 Run `cargo xtask verify-package PATH_TO_ARCHIVE` alongside the matching `.sha256` file. The Rust task checks the archive, installs into a private temporary directory, verifies the receipt and macOS bundle where applicable, uninstalls, restores the saved version and verifies again. It uses the same Rust installer library as the standalone CLI. It never runs an executable supplied by the archive. No Python or shell script is needed. OS archive tools and macOS signing utilities are still required. A matching adjacent checksum detects corruption but cannot authenticate the publisher.
 
 ### Check a GitHub release
