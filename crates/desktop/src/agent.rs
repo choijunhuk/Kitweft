@@ -210,6 +210,10 @@ impl Render for Agent {
                         div()
                             .font_weight(FontWeight::BOLD)
                             .text_color(rgb(MINT))
+                            .flex()
+                            .items_center()
+                            .gap_1()
+                            .children(super::provider_icon::icon("Codex"))
                             .child(super::locale::tr("Codex")),
                     )
                     .child(

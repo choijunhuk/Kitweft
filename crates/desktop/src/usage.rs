@@ -497,6 +497,17 @@ impl Render for Usage {
                     .when(matches!(line, Summary::Period(_)), |d| {
                         d.text_color(rgb(MINT)).mt_2()
                     })
+                    .when_some(
+                        match line {
+                            Summary::Total(Some(source), _) => {
+                                super::provider_icon::icon(provider(*source))
+                            }
+                            Summary::Claude(..) => super::provider_icon::icon("Claude Code"),
+                            Summary::Quota(..) => super::provider_icon::icon("Codex"),
+                            _ => None,
+                        },
+                        |d, icon| d.flex().items_center().gap_2().child(icon),
+                    )
                     .child(line.text()),
             );
         }

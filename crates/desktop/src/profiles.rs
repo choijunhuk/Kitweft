@@ -348,27 +348,31 @@ impl Render for Profiles {
         let mut list = div().flex().flex_col().gap_2();
         for (index, profile) in self.profiles.iter().enumerate() {
             let name = profile.name.clone();
-            list = list.child(
-                div()
-                    .id(("service-profile", index))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .w(px(130.))
-                            .text_color(rgb(MINT))
-                            .child(profile.name.clone()),
-                    )
-                    .child(div().flex_1().truncate().child(profile.command.clone()))
-                    .child(
-                        button("Review load")
-                            .id(("profile-review", index))
-                            .on_click(
-                                cx.listener(move |s, _, _, cx| s.review_load(name.clone(), cx)),
-                            ),
-                    ),
-            );
+            list =
+                list.child(
+                    div()
+                        .id(("service-profile", index))
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .w(px(130.))
+                                .text_color(rgb(MINT))
+                                .child(profile.name.clone()),
+                        )
+                        .children(profile.command.split_whitespace().next().and_then(|cmd| {
+                            super::provider_icon::icon(cmd.trim_end_matches(".exe"))
+                        }))
+                        .child(div().flex_1().truncate().child(profile.command.clone()))
+                        .child(
+                            button("Review load")
+                                .id(("profile-review", index))
+                                .on_click(
+                                    cx.listener(move |s, _, _, cx| s.review_load(name.clone(), cx)),
+                                ),
+                        ),
+                );
         }
         let mut page = div()
             .id("service-profiles-panel")

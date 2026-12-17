@@ -26,6 +26,7 @@ mod palette;
 mod permissions;
 mod profiles;
 mod projects;
+mod provider_icon;
 mod providers;
 mod recovery;
 mod release_assets;
@@ -2537,6 +2538,9 @@ fn button(name: &'static str) -> Stateful<Div> {
         .hover(move |s| {
             s.bg(rgb(0x354756))
                 .text_color(rgb(appearance::accent(theme)))
+        })
+        .when_some(provider_icon::icon(name), |d, icon| {
+            d.flex().items_center().gap_1().child(icon)
         })
         .child(locale::tr(name))
 }

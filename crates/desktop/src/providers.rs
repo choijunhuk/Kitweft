@@ -684,6 +684,10 @@ impl Render for Providers {
                         div()
                             .text_color(rgb(MINT))
                             .font_weight(FontWeight::BOLD)
+                            .flex()
+                            .items_center()
+                            .gap_1()
+                            .children(super::provider_icon::icon(provider.label()))
                             .child(provider.label())
                             .when(!model.is_empty(), |d| {
                                 d.child(format!(
