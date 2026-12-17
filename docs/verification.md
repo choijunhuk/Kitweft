@@ -6,6 +6,11 @@
 
 ## 현재 검증 범위
 
+- 2026-12-17 · [v0.1.0-dev.2](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.2) 태그와 [세 운영체제 CI](https://github.com/choijunhuk/Kitweft/actions/runs/49946120709)는 모두 `d41432d`를 가리킨다. macOS ZIP의 SHA-256은 `0348ae0de8bd9effc943f243260560f281e95a71baef0c5777ad58b94a74cd5f`이다. 비로그인 다운로드 5개를 빌드 원본과 대조하고 ZIP 설치·영수증 확인·제거·복원을 통과했다. Apple Silicon에서 언어 설정 4개로 시작 창을 확인했다.
+- 같은 소스로 각 러너에서 별도로 빌드한 패키지의 설치와 복구가 통과했다. Windows에서는 설치한 프로세스의 창 제목과 응답 여부, Linux에서는 격리된 Xvfb 화면에 창이 표시되는지 확인했다. 물리 장치, 실제 키 입력과 화면 읽기 검증은 별도다.
+
+## 이전 프리뷰 기록
+
 - 2026-12-17 · [v0.1.0-dev](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev) 공개 태그는 `6fe30eb`이다. 이전 개발 이력은 공개하지 않았다. GitHub에서 인증 없이 소스를 복제해 릴리스 트리와 대조했고, 공개 자산 5개도 내려받아 원본과 일치함을 확인했다. ZIP SHA-256은 `7aa4a621c2bc8699f4b090fdd94a44f577f43e728ed3e401e12771e848c4073e`이다. 설치 영수증과 제거·복원 검사를 재실행했다.
 - macOS ARM64에서 로컬 압축 파일을 설치한 뒤 네 언어의 시작 창을 확인했다. 임시 서명이며 Developer ID와 Apple 공증은 없다. 브라우저로 받은 격리 속성 파일의 첫 실행, Intel Mac과 다른 운영체제 실기기 실행은 이 시험에 포함되지 않는다.
 - [GitHub Pages](https://choijunhuk.github.io/Kitweft/)에 배포한 정적 파일 11개가 원본과 일치했다. 한국어·영어 브라우저에서 설치 파일 링크와 각 언어의 화면 자료를 확인했다. 공개 프리뷰는 자동 업데이트 대상에서 제외한다.

@@ -92,6 +92,7 @@ test('a fast CPU hint cannot announce a release error before the manifest arrive
 test('alpha device matrix separates local installation from untested targets', () => {
   const {verificationRows} = require('./site.js');
   for (const copy of Object.values(COPY)) {
+    assert.match(copy.limits, /GitHub Actions.*Xvfb/);
     const rows = verificationRows(copy);
     assert.equal(new Set(rows.map(r => r[0])).size, 13);
     assert.deepEqual(rows.filter(r => r[1] === copy.passed).map(r => r[0]), ['macOS · Apple Silicon','macOS · Intel']);
