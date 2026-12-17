@@ -20,13 +20,17 @@ Workflow artifacts are internal previews. A green CI result proves build and aut
 
 ## Public download gate
 
-The [limited Mac preview](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev) has a manual download link. It is not eligible for automated updates. `docs/site/releases.json` stays empty until a verified channel build is available. A future entry needs `schema: 1` at the document root and fields `status: "published"`, `verified: true`, `installed: true`, `launched: true`, `channel`, `platform`, `architecture`, `version`, `url` and a 64-character `sha256`. The page accepts HTTPS GitHub release asset links whose tag matches the version. Choose stable, beta or nightly. The default view shows stable first, newest version first within each channel. Browser CPU hints are used locally when available. Manual choices take precedence. It never recommends a Windows or Linux binary when CPU detection is uncertain. Users can select their processor manually. A Mac universal binary can be recommended without knowing the CPU.
+The [limited Mac preview](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.2) has a manual download link. It is not eligible for automated updates. `docs/site/releases.json` stays empty until a verified channel build is available. A future entry needs `schema: 1` at the document root and fields `status: "published"`, `verified: true`, `installed: true`, `launched: true`, `channel`, `platform`, `architecture`, `version`, `url` and a 64-character `sha256`. The page accepts HTTPS GitHub release asset links whose tag matches the version. Choose stable, beta or nightly. The default view shows stable first, newest version first within each channel. Browser CPU hints are used locally when available. Manual choices take precedence. It never recommends a Windows or Linux binary when CPU detection is uncertain. Users can select their processor manually. A Mac universal binary can be recommended without knowing the CPU.
 
 Before adding an entry, publish the exact file, fetch it again from its public URL, compare its hash with `<archive>.sha256`, verify its signature where applicable, and install and run it on the claimed OS and CPU. Record these results with the source commit. Then update the manifest with that verified URL and checksum. A workflow artifact alone does not meet the gate.
 
 The static site contains English, Korean, Japanese and Simplified Chinese text. English is the fallback for unsupported locales. Support copy avoids a repository link until a public home for issues and releases has been established.
 
 The Updates panel accepts a local archive with the preview filename for this OS and a sibling checksum whose filename ends in `.sha256`. It checks the digest, safe entry names and the expected application and supervisor paths without extracting or executing the selected archive. This does not establish publisher identity, inspect the binary architecture inside the file or install an update. The channel selector is a preference. Preview packages do not carry a release-channel claim.
+
+## Identifying a build
+
+Run the desktop executable with `--version` to identify the build. Use `--third-party-notices` to read the bundled Lobe Icons and adapted GPUI input notices without opening a window. The release asset `Kitweft-licenses.json` lists the dependency and asset inventory.
 
 ## Local installation and recovery
 

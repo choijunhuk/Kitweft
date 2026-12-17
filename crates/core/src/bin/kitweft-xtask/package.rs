@@ -189,7 +189,7 @@ fn bundle_mac(
 <key>CFBundleIdentifier</key><string>dev.kitweft.{suffix}</string>
 <key>CFBundleName</key><string>Kitweft</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>"#
         ),

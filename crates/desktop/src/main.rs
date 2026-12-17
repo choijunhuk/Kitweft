@@ -3053,6 +3053,25 @@ impl Render for Workspace {
 }
 
 pub fn main() {
+    match std::env::args_os()
+        .nth(1)
+        .as_deref()
+        .and_then(|s| s.to_str())
+    {
+        Some("--version") => {
+            println!("Kitweft {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some("--third-party-notices") => {
+            print!(
+                "{}\n{}",
+                include_str!("../assets/providers/LICENSE"),
+                include_str!("../../../docs/licenses/GPUI-APACHE-2.0")
+            );
+            return;
+        }
+        _ => {}
+    }
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--ide-send")) {
         let args = std::env::args_os().skip(2).collect::<Vec<_>>();
         if let Err(e) = kitweft_core::ide_bridge::send_position(&args) {

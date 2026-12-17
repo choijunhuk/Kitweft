@@ -6,7 +6,7 @@ const SECTIONS = [
 const GUIDE = {
   en: {
     download:'Downloads', language:'Language', eyebrow:'Documentation', title:'Kitweft guide',
-    intro:'Kitweft v0.1.0-dev is a limited Apple Silicon Mac preview. The app is ad hoc signed without Apple notarization. macOS may block launch.',
+    intro:'Kitweft v0.1.0-dev.2 is a limited Apple Silicon Mac preview. The app is ad hoc signed without Apple notarization. macOS may block launch.',
     footer:'Local-first development preview.',
     sections:[
       {title:'Get started',body:[
@@ -45,6 +45,7 @@ const GUIDE = {
         'search_index::update builds a bounded opt-in hashed candidate index. search_index::query verifies candidate hits against current files. supervisor::status_at and stop_at use a run identity and cooperative request. No function accepts a PID from a saved record as authority to signal another process.'
       ]},
       {title:'Development changelog',body:[
+        '2026-12-17 · v0.1.0-dev.2 · Offline AI tool icons and build identification with --version.',
         '2026-12-17 · v0.1.0-dev. The Apple Silicon preview includes a native editor, local Git review, terminals and editable AI handoffs.',
         '2026-12-16 · b61889a. Local preview packaging and the offline locked-license inventory were updated. This commit does not publish a release.',
         '2026-12-16 · eb7eeff. Local AI review, external-effect and service ownership paths were expanded. The exact commit records the source changes.',
@@ -54,7 +55,7 @@ const GUIDE = {
   },
   ko: {
     download:'다운로드', language:'언어', eyebrow:'문서', title:'Kitweft 사용 안내',
-    intro:'Kitweft v0.1.0-dev는 Apple Silicon Mac 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
+    intro:'Kitweft v0.1.0-dev.2는 Apple Silicon Mac 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
     footer:'로컬 중심 개발 미리보기.',
     sections:[
       {title:'시작하기',body:[
@@ -93,6 +94,7 @@ const GUIDE = {
         'search_index::update는 크기가 제한된 선택형 해시 후보 인덱스를 만듭니다. query는 현재 파일을 다시 읽어 결과를 확인합니다. supervisor::status_at과 stop_at은 실행 ID와 협조적 요청을 사용합니다. 저장된 PID만으로 다른 프로세스에 종료 신호를 보내지 않습니다.'
       ]},
       {title:'개발 변경 기록',body:[
+        '2026-12-17 · v0.1.0-dev.2 · AI 도구 로고를 오프라인에서도 표시하고 --version으로 빌드 버전을 확인할 수 있습니다.',
         '2026-12-17 · v0.1.0-dev. Apple Silicon용 프리뷰에서 편집기, Git 검토, 터미널과 AI 인계 초안을 사용할 수 있습니다.',
         '2026-12-16 · b61889a. 로컬 미리보기 패키징과 오프라인 잠금 파일 라이선스 점검을 갱신했습니다. 공개 릴리스는 게시하지 않았습니다.',
         '2026-12-16 · eb7eeff. 로컬 AI 검토, 외부 효과, 서비스 소유권 처리 경로를 확장했습니다. 정확한 변경은 해당 커밋에 기록되어 있습니다.',
@@ -102,7 +104,7 @@ const GUIDE = {
   },
   ja: {
     download:'ダウンロード', language:'言語', eyebrow:'ドキュメント', title:'Kitweft ガイド',
-    intro:'Kitweft v0.1.0-dev は Apple Silicon Mac 限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
+    intro:'Kitweft v0.1.0-dev.2 は Apple Silicon Mac 限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
     footer:'ローカル中心の開発プレビュー。',
     sections:[
       {title:'はじめに',body:[
@@ -141,6 +143,7 @@ const GUIDE = {
         'search_index::update は上限付きの任意のハッシュ候補インデックスを作ります。query は現在のファイルで結果を再確認します。supervisor::status_at と stop_at は実行 ID と協調的な要求を使います。保存された PID だけを根拠に他のプロセスへ停止シグナルを送りません。'
       ]},
       {title:'開発変更履歴',body:[
+        '2026-12-17 · v0.1.0-dev.2 · オフラインでの AI ツールのロゴ表示と --version によるバージョン確認に対応しました。',
         '2026-12-17 · v0.1.0-dev。Apple Silicon プレビューにはエディター、Git レビュー、ターミナルと AI 引き継ぎ下書きが含まれます。',
         '2026-12-16 · b61889a。ローカルプレビューのパッケージ化とオフラインのロック済みライセンス一覧を更新しました。このコミットはリリースを公開しません。',
         '2026-12-16 · eb7eeff。ローカル AI 確認、外部効果、サービスの所有権処理を拡張しました。正確な変更は当該コミットに記録されています。',
@@ -150,7 +153,7 @@ const GUIDE = {
   },
   zh: {
     download:'下载', language:'语言', eyebrow:'文档', title:'Kitweft 使用指南',
-    intro:'Kitweft v0.1.0-dev 仅在 Apple Silicon Mac 上完成运行验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
+    intro:'Kitweft v0.1.0-dev.2 仅在 Apple Silicon Mac 上完成运行验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
     footer:'以本地为中心的开发预览版。',
     sections:[
       {title:'开始使用',body:[
@@ -189,6 +192,7 @@ const GUIDE = {
         'search_index::update 创建有数量限制的可选哈希候选索引。query 对照当前文件验证结果。supervisor::status_at 和 stop_at 使用运行 ID 与协作式请求，不会仅凭保存的 PID 向其他进程发送终止信号。'
       ]},
       {title:'开发更新记录',body:[
+        '2026-12-17 · v0.1.0-dev.2 · 新增离线 AI 工具图标，可用 --version 查看版本。',
         '2026-12-17 · v0.1.0-dev。Apple Silicon 预览版包含本地编辑器、Git 审查、终端和可编辑的 AI 交接草稿。',
         '2026-12-16 · b61889a。更新本地预览打包与离线锁定依赖许可证清单。此提交未发布公开版本。',
         '2026-12-16 · eb7eeff。扩展本地 AI 检查、外部效果与服务所有权处理。准确变更记录在对应提交中。',
