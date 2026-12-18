@@ -15,6 +15,7 @@ fn provider(source: Source) -> &'static str {
         Source::Gemini => "Gemini",
         Source::OpenCode => "OpenCode",
         Source::Aider => "Aider",
+        Source::Antigravity => "Antigravity",
         Source::Ollama => "Ollama",
     }
 }
@@ -196,6 +197,7 @@ pub(super) fn alternative(
         Source::Claude => Engine::Claude,
         Source::Gemini => Engine::Gemini,
         Source::Aider => Engine::Aider,
+        Source::Antigravity => Engine::Antigravity,
         Source::Ollama => Engine::Ollama,
         Source::OpenCode => Engine::OpenCode,
     };
@@ -516,15 +518,7 @@ impl Render for Usage {
             .child(div().flex().gap_2().child(button("All activity").on_click(cx.listener(|s,_,_,cx|{s.filter=None;s.load(false,cx);})))) ;
         for source in SOURCES {
             page = page.child(
-                button(match source {
-                    Source::Codex => "Codex",
-                    Source::Claude => "Claude",
-                    Source::Gemini => "Gemini",
-                    Source::OpenCode => "OpenCode",
-                    Source::Aider => "Aider",
-                    Source::Ollama => "Ollama",
-                })
-                .on_click(cx.listener(move |s, _, _, cx| {
+                button(provider(source)).on_click(cx.listener(move |s, _, _, cx| {
                     s.filter = Some(source);
                     s.load(false, cx);
                 })),

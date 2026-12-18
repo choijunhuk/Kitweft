@@ -790,7 +790,7 @@ impl Render for Providers {
                     ))),
             )
             .child(div().flex().gap_2().px_3().items_center()
-            .children([Provider::OpenCode,Provider::Aider,Provider::Ollama].into_iter().map(|provider|{
+            .children([Provider::OpenCode,Provider::Aider,Provider::Ollama,Provider::Antigravity].into_iter().map(|provider|{
                 button(provider.label()).when(self.provider==provider,|d|d.bg(rgb(0x275447)))
                     .on_click(cx.listener(move|s,_,_,cx|s.switch(provider,cx)))
             }))

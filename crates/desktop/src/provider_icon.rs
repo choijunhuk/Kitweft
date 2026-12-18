@@ -19,7 +19,7 @@ fn image(name: &str) -> Option<Arc<Image>> {
         "Gemini CLI" | "Gemini" | "gemini" => png!("gemini-color"),
         "Ollama" | "ollama" => png!("ollama"),
         "OpenCode" | "opencode" => png!("opencode"),
-        "agy" | "antigravity" => png!("antigravity-color"),
+        "Antigravity" | "agy" | "antigravity" => png!("antigravity-color"),
         _ => return None,
     })
 }
@@ -40,7 +40,7 @@ mod tests {
             ("Gemini CLI", "gemini"),
             ("Ollama", "ollama"),
             ("OpenCode", "opencode"),
-            ("antigravity", "agy"),
+            ("Antigravity", "agy"),
         ] {
             assert!(Arc::ptr_eq(
                 &image(label).unwrap(),

@@ -6,6 +6,7 @@ Choose a provider before sending a request. A configured CLI can use its own log
 |---|---|---|---|
 | Codex app server | Project conversations, approvals, changes and interruption | Turn token events and account usage windows | 12 turns per history page, 4 MiB per response |
 | Claude Code | One request in a temporary folder | Reported tokens, cost and optional limit events | Requires an existing CLI login |
+| [Antigravity CLI](https://antigravity.google/docs/cli/headless/) (`agy`) | One streamed request in plan mode with sandbox enabled and slash expansion disabled | Final input and output counts when reported | No cost or quota lookup. Requires an authenticated CLI supporting these flags. |
 | Gemini CLI | One request in plan mode | Reported statistics | No account quota lookup |
 | OpenCode | One request in plan mode | JSON events when available | Existing provider configuration applies |
 | Aider | One request in ask mode | Unknown when the command supplies no usage data | Unix stdin adapter |
@@ -23,7 +24,7 @@ The local usage ledger can recommend a provider by frequency or average reported
 
 **작업 공간 기억**은 선택한 Codex 대화의 ID를 프로젝트별 복귀 파일에 저장합니다. 이 파일을 비공개 백업에 포함하면 ID도 함께 저장됩니다. **작업 복귀 → 저장한 Codex 대화 읽기**를 누르면 현재 프로젝트의 보관되지 않은 최근 대화 50개와 대조한 후 기록만 읽습니다. 목록에 없으면 제목 검색을 이용하세요. 미전송 초안이 있으면 복귀를 보류하며, 작업이나 승인은 재전송하지 않습니다.
 
-Codex는 작업 폴더별 세션, 승인, 변경 내역과 계정 한도를 연결합니다. Claude Code, Gemini CLI, OpenCode, Aider, Ollama는 단일 요청 방식입니다. Aider는 Unix에서만 사용할 수 있습니다. Ollama에서는 로컬 모델 찾기를 누르거나 설치한 모델 이름을 입력합니다.
+Codex는 작업 폴더별 세션, 승인, 변경 내역과 계정 한도를 연결합니다. Claude Code, Gemini CLI, Antigravity(agy), OpenCode, Aider, Ollama는 단일 요청 방식입니다. Aider는 Unix에서만 사용할 수 있습니다. Ollama에서는 로컬 모델 찾기를 누르거나 설치한 모델 이름을 입력합니다.
 
 **AI handoffs**에는 출처와 요약을 직접 기록합니다. 다른 AI로 넘길 때 복사할 내용을 먼저 확인하세요. 저장한 메모는 자동으로 전송되지 않습니다. 사용량과 비용은 제공자가 보고한 값만 집계합니다. 실패한 요청도 과금될 수 있으며, 일·월 예산은 이미 시작된 요청의 최종 비용을 보장하지 않습니다.
 
@@ -92,7 +93,7 @@ The Rust client sends requests directly to `127.0.0.1:11434`. It uses no curl ex
 
 ### Choose a model for one-shot requests
 
-In **AI providers**, enter a model identifier before reviewing the request. Claude Code, Gemini CLI, [OpenCode](https://opencode.ai/docs/models) and [Aider](https://aider.chat/docs/config/options.html) receive the selected identifier as a separate `--model` argument. Leave the field empty to use the CLI default. OpenCode expects `provider/model`. Ollama requires an installed model.
+In **AI providers**, enter a model identifier before reviewing the request. Claude Code, Gemini CLI, Antigravity, [OpenCode](https://opencode.ai/docs/models) and [Aider](https://aider.chat/docs/config/options.html) receive the selected identifier as a separate `--model` argument. Leave the field empty to use the CLI default. OpenCode expects `provider/model`. Ollama requires an installed model.
 
 Each provider keeps its own selection in the current window. A provider change clears the send confirmation while retaining the prompt. Inline edits also compare the destination again before sending. A response marked **Requested model** records what Kitweft asked the CLI to use. CLI routing and the effective model can differ. Only enter model identifiers, never API keys.
 

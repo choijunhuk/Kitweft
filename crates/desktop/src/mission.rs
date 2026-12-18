@@ -1746,7 +1746,7 @@ impl Control {
         if cfg!(unix) {
             engines.push(Engine::Aider);
         }
-        engines.extend([Engine::Ollama, Engine::Codex]);
+        engines.extend([Engine::Ollama, Engine::Antigravity, Engine::Codex]);
         for engine in engines {
             let previous = self.mission.as_ref().unwrap();
             self.preview = Some((0, previous.tasks[0].engine, previous.preview(0).unwrap()));

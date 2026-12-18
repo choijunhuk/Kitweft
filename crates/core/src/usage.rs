@@ -77,6 +77,7 @@ pub enum Source {
     OpenCode = 4,
     Aider = 5,
     Ollama = 6,
+    Antigravity = 7,
 }
 #[derive(Clone, Debug)]
 pub struct Activity {
@@ -115,13 +116,14 @@ pub enum Priority {
     RecordedCost,
 }
 
-pub const SOURCES: [Source; 6] = [
+pub const SOURCES: [Source; 7] = [
     Source::Codex,
     Source::Claude,
     Source::Gemini,
     Source::OpenCode,
     Source::Aider,
     Source::Ollama,
+    Source::Antigravity,
 ];
 
 /// A role is eligible only for the difficulty and expertise the user assigned.
@@ -606,6 +608,7 @@ impl Ledger {
             4 => "OpenCode",
             5 => "Aider",
             6 => "Ollama",
+            7 => "Antigravity",
             _ => "Unknown provider",
         };
         let linked = |id: &i64| {

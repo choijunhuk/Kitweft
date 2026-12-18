@@ -19,6 +19,7 @@ pub enum Provider {
     Gemini,
     OpenCode,
     Aider,
+    Antigravity,
     Ollama,
 }
 
@@ -29,6 +30,7 @@ impl Provider {
             Self::Gemini => "Gemini CLI",
             Self::OpenCode => "OpenCode",
             Self::Aider => "Aider",
+            Self::Antigravity => "Antigravity",
             Self::Ollama => "Ollama",
         }
     }
@@ -39,6 +41,7 @@ impl Provider {
             Self::Gemini => "gemini",
             Self::OpenCode => "opencode",
             Self::Aider => "aider",
+            Self::Antigravity => "agy",
             Self::Ollama => return None,
         })
     }
@@ -369,7 +372,10 @@ impl Run {
         provider.check_model(model)?;
         validate_prompt(prompt)?;
         let mut command = Command::new(binary);
-        let payload = if matches!(provider, Provider::OpenCode | Provider::Aider) {
+        let payload = if matches!(
+            provider,
+            Provider::OpenCode | Provider::Antigravity | Provider::Aider
+        ) {
             crate::other_models::configure(&mut command, provider, prompt)?
         } else {
             prompt.as_bytes().to_vec()
@@ -393,7 +399,7 @@ impl Run {
             .env("NO_COLOR", "1")
             .env("TERM", "dumb");
         match provider {
-            Provider::OpenCode | Provider::Aider | Provider::Ollama => {}
+            Provider::OpenCode | Provider::Antigravity | Provider::Aider | Provider::Ollama => {}
             Provider::Claude => {
                 command.args([
                     "--print",
@@ -701,6 +707,7 @@ pub(crate) fn source(provider: Provider) -> crate::usage::Source {
         Provider::Gemini => crate::usage::Source::Gemini,
         Provider::OpenCode => crate::usage::Source::OpenCode,
         Provider::Aider => crate::usage::Source::Aider,
+        Provider::Antigravity => crate::usage::Source::Antigravity,
         Provider::Ollama => crate::usage::Source::Ollama,
     }
 }
@@ -749,14 +756,16 @@ fn parse(provider: Provider, bytes: &[u8]) -> io::Result<ResultData> {
 fn decode(provider: Provider, bytes: &[u8]) -> io::Result<(io::Result<String>, Usage)> {
     if matches!(
         provider,
-        Provider::Ollama | Provider::OpenCode | Provider::Aider
+        Provider::Ollama | Provider::OpenCode | Provider::Antigravity | Provider::Aider
     ) {
         return crate::other_models::response(provider, bytes);
     }
     let value: Value = serde_json::from_slice(bytes)
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "provider did not return JSON"))?;
     let (key, failed, usage) = match provider {
-        Provider::Aider | Provider::OpenCode | Provider::Ollama => unreachable!(),
+        Provider::Antigravity | Provider::Aider | Provider::OpenCode | Provider::Ollama => {
+            unreachable!()
+        }
         Provider::Claude => {
             let fields = &value["usage"];
             let input_tokens = fields["input_tokens"].as_u64().and_then(|input| {
@@ -818,6 +827,8 @@ fn find_binary(provider: Provider, workspace: &Path) -> io::Result<PathBuf> {
     let name = provider
         .binary()
         .ok_or_else(|| io::Error::other("Provider does not use a CLI"))?;
+    let executable = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    let name = executable.as_str();
     let mut paths = Vec::new();
     if let Some(path) = std::env::var_os("PATH") {
         paths.extend(
@@ -1172,10 +1183,17 @@ mod tests {
                 "{\"type\":\"text\",\"part\":{\"text\":\"ok\"}}\n{\"type\":\"step_finish\",\"part\":{\"tokens\":{\"input\":3,\"output\":5}}}",
                 Some((3, 5)),
             ),
+            (
+                Provider::Antigravity,
+                "--mode plan --sandbox --disable-slash-commands",
+                r#"{"event":"result","result":{"status":"SUCCESS","response":"ok","usage":{"input_tokens":4,"output_tokens":3,"thinking_tokens":1,"cache_read_tokens":2,"total_tokens":7}}}"#,
+                Some((4, 3)),
+            ),
             (Provider::Aider, "--message-file /dev/stdin", "ok", None),
         ] {
             let model = match engine {
                 Provider::OpenCode => "example/model-one",
+                Provider::Antigravity => "example-model",
                 Provider::Aider => "ollama/test:latest",
                 _ => "",
             };

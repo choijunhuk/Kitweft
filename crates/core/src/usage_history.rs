@@ -68,7 +68,7 @@ fn valid(kind: usize, data: &[i64]) -> bool {
         (
             0,
             [
-                1..=6,
+                1..=7,
                 time,
                 -1..=1_000_000_000,
                 -1..=100_000_000_000_000,
@@ -77,7 +77,7 @@ fn valid(kind: usize, data: &[i64]) -> bool {
             ],
         ) => stamp(*time) && (*partial == 0 || data[3] >= 0),
         (1, [time, 1..=3, 0..=3, 0..=1, 0..=i64::MAX]) => stamp(*time),
-        (2, [1..=6, time, -1..=4, 0..=1]) => stamp(*time),
+        (2, [1..=7, time, -1..=4, 0..=1]) => stamp(*time),
         (3, [time, 0..=3, 64, _, _, _, _]) | (3, [time, 0..=3, 40, _, _, 0..=4294967295, 0]) => {
             stamp(*time)
         }
@@ -478,6 +478,36 @@ pub fn restore(db_path: &Path, root: &Path, expected: &Review) -> io::Result<[us
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn antigravity_history_preserves_run_identity_and_unknown_cost() {
+        let root = std::env::temp_dir().join(format!("kw-agy-history-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        let project = usage::project_id(&root);
+        let source = root.join("source.db");
+        let target = root.join("target.db");
+        let provider = usage::Source::Antigravity;
+        let db = Ledger::open(&source).unwrap();
+        let run = db.start_run(project, provider).unwrap();
+        db.finish_run(
+            project,
+            run,
+            provider,
+            "completed",
+            false,
+            (Some(7), None, false),
+        )
+        .unwrap();
+        drop(db);
+        let snapshot = export(&source, &root, &root.join("usage.json")).unwrap();
+        assert_eq!(restore(&target, &root, &snapshot).unwrap()[0], 1);
+        assert_eq!(restore(&target, &root, &snapshot).unwrap(), [0; 5]);
+        let db = Ledger::open(&target).unwrap();
+        assert_eq!(db.query("SELECT u.source, r.source, u.tokens, u.cost IS NULL FROM usage u JOIN agent_runs r ON r.id=u.run_id", &[]).unwrap(), [7, 7, 7, 1]);
+        drop(db);
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn invalid_source_never_creates_an_unusable_export() {
         let dir = std::env::temp_dir().join(format!("kw-invalid-{}", std::process::id()));

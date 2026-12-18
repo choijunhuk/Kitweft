@@ -76,7 +76,7 @@ macOS와 Linux에서 tmux가 설치된 경우 복귀 화면의 **지속 셸 열�
 
 **Codex**로 현재 폴더의 로컬 세션을 조회합니다. **Usage**는 계정 한도의 구간별 사용률을 표시하고, 세션 토큰은 해당 작업의 사용량 이벤트를 받으면 표시합니다. **Ask**는 읽기 전용으로 요청합니다. **Edit project**는 작업 폴더의 변경을 허용하며 모든 수정에 개별 승인 창이 뜨는 것은 아닙니다. 명령 승인 요청은 샌드박스 밖에서 실행될 수 있으니 내용을 확인하세요. **Interrupt**는 작업 중단을 요청합니다. 최근 12개 턴의 요약부터 불러옵니다. **Load older turns**로 앞선 대화를 읽습니다. 응답 한 건은 4MiB로 제한됩니다.
 
-**AI providers**에서 Claude Code, Gemini CLI, OpenCode, Aider 또는 Ollama를 선택합니다. [도구별 지원 범위와 비용](agents.md)을 확인하세요.
+**AI providers**에서 Claude Code, Gemini CLI, Antigravity (agy), OpenCode, Aider 또는 Ollama를 선택합니다. [도구별 지원 범위와 비용](agents.md)을 확인하세요.
 
 **AI 공급자**에서 도구별로 모델을 지정할 수 있습니다. CLI 모델을 비우면 해당 도구의 기본값을 사용합니다. 도구를 전환하면 전송 대상을 다시 확인합니다.
 

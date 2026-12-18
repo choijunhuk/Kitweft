@@ -18,6 +18,7 @@ pub enum Engine {
     Gemini,
     OpenCode,
     Aider,
+    Antigravity,
     Ollama,
 }
 
@@ -283,6 +284,7 @@ pub fn load_profile(dir: &Path, root: &Path, name: &str) -> io::Result<RoleProfi
         Some("Gemini CLI") => Engine::Gemini,
         Some("OpenCode") => Engine::OpenCode,
         Some("Aider") => Engine::Aider,
+        Some("Antigravity") => Engine::Antigravity,
         Some("Ollama") => Engine::Ollama,
         _ => return Err(invalid("Unknown engine")),
     };
@@ -327,6 +329,7 @@ impl Engine {
             Self::Gemini => "Gemini CLI",
             Self::OpenCode => "OpenCode",
             Self::Aider => "Aider",
+            Self::Antigravity => "Antigravity",
             Self::Ollama => "Ollama",
         }
     }
@@ -347,7 +350,8 @@ impl Engine {
             Self::Gemini => Self::OpenCode,
             Self::OpenCode if cfg!(unix) => Self::Aider,
             Self::OpenCode | Self::Aider => Self::Ollama,
-            Self::Ollama => Self::Codex,
+            Self::Ollama => Self::Antigravity,
+            Self::Antigravity => Self::Codex,
         }
     }
     pub(crate) fn provider(self) -> Option<Provider> {
@@ -357,6 +361,7 @@ impl Engine {
             Self::Gemini => Some(Provider::Gemini),
             Self::OpenCode => Some(Provider::OpenCode),
             Self::Aider => Some(Provider::Aider),
+            Self::Antigravity => Some(Provider::Antigravity),
             Self::Ollama => Some(Provider::Ollama),
         }
     }
@@ -1270,6 +1275,7 @@ mod tests {
             (Engine::OpenCode, "sample/review"),
             (Engine::Aider, "ollama_chat/model:1"),
             (Engine::Ollama, "review:1"),
+            (Engine::Antigravity, "example-model"),
         ] {
             if engine == Engine::Aider && !cfg!(unix) {
                 continue;

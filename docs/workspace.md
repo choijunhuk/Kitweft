@@ -71,7 +71,7 @@ The current terminal is a line-oriented PTY with a plain text transcript. It sup
 
 **Codex** reads recent local sessions for this workspace. **Usage** requests account usage windows. Session tokens appear when a matching turn reports them. **Ask** requests read-only access. **Edit project** allows workspace changes, which may happen without individual prompts. Some commands require an explicit decision and may run outside the sandbox. Review each request. **Interrupt** requests cancellation. Open a conversation to load a summary of the latest 12 turns. Use **Load older turns** for earlier pages. Individual responses are limited to 4 MiB.
 
-**AI providers** supports individual requests through Claude Code, Gemini CLI, OpenCode, Aider and Ollama. Check [capabilities and billing](agents.md) before sending.
+**AI providers** supports individual requests through Claude Code, Gemini CLI, Antigravity (agy), OpenCode, Aider and Ollama. Check [capabilities and billing](agents.md) before sending.
 
 Choose a model per provider in **AI providers**. Leave the CLI model blank to use its default. Review the destination again after switching.
 
