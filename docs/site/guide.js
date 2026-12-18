@@ -6,7 +6,7 @@ const SECTIONS = [
 const GUIDE = {
   en: {
     download:'Downloads', language:'Language', eyebrow:'Documentation', title:'Kitweft guide',
-    intro:'Kitweft v0.1.0-dev.3 is a limited Apple Silicon Mac preview. The app is ad hoc signed without Apple notarization. macOS may block launch.',
+    intro:'Kitweft v0.1.0-dev.3 is a limited preview for Mac, Windows and Linux. The Mac app is ad hoc signed without Apple notarization. macOS may block launch.',
     footer:'Local-first development preview.',
     sections:[
       {title:'Get started',body:[
@@ -32,7 +32,7 @@ const GUIDE = {
       {title:'Develop Kitweft',body:[
         'The desktop and core crates form a Rust workspace. Use the pinned toolchain and native operating-system build prerequisites. Run cargo test --locked -p kitweft-core for core logic and cargo check --locked -p kitweft-desktop for a headless desktop compile.',
         'cargo xtask check runs formatting, strict Clippy, headless tests and a native build. It does not prove window behavior. cargo xtask package creates local preview archives, installers and checksums. Device installation and input testing are separate release checks.',
-        'The Mac preview is a manual download. Automatic update channels remain empty pending wider verification.'
+        'The preview is a manual download. Automatic update channels remain empty pending wider verification.'
       ]},
       {title:'External tools and plugin manifests',body:[
         'Built-in adapters discover installed programs. A custom adapter contains a name, absolute executable path and literal arguments. Preview the executable and resolved arguments before each launch. A repository file is never executed during discovery.',
@@ -56,7 +56,7 @@ const GUIDE = {
   },
   ko: {
     download:'다운로드', language:'언어', eyebrow:'문서', title:'Kitweft 사용 안내',
-    intro:'Kitweft v0.1.0-dev.3는 Apple Silicon Mac 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
+    intro:'Kitweft v0.1.0-dev.3는 Mac, Windows, Linux 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
     footer:'로컬 중심 개발 미리보기.',
     sections:[
       {title:'시작하기',body:[
@@ -82,7 +82,7 @@ const GUIDE = {
       {title:'Kitweft 개발',body:[
         '데스크톱과 코어 크레이트는 Rust 작업 공간을 이룹니다. 고정된 툴체인과 OS별 네이티브 빌드 도구를 준비하세요. 코어에는 cargo test --locked -p kitweft-core, 화면 실행 없는 데스크톱 컴파일에는 cargo check --locked -p kitweft-desktop을 사용합니다.',
         'cargo xtask check는 포맷, 엄격한 Clippy, 헤드리스 테스트와 네이티브 빌드를 실행합니다. 창 동작을 증명하지는 않습니다. cargo xtask package는 로컬 미리보기 압축 파일과 설치기, 체크섬을 만듭니다. 기기 설치와 입력 테스트는 별도 출시 검사입니다.',
-        'Mac 프리뷰는 직접 다운로드할 수 있습니다. 추가 검증 전까지 자동 업데이트 채널에는 등록하지 않습니다.'
+        '프리뷰는 직접 다운로드할 수 있습니다. 추가 검증 전까지 자동 업데이트 채널에는 등록하지 않습니다.'
       ]},
       {title:'외부 도구와 플러그인 선언',body:[
         '내장 어댑터는 설치된 프로그램을 찾습니다. 사용자 정의 어댑터에는 이름, 절대 실행 경로, 리터럴 인자가 들어갑니다. 실행 전에 경로와 최종 인자를 확인하세요. 탐색 중에는 저장소 파일을 실행하지 않습니다.',
@@ -106,7 +106,7 @@ const GUIDE = {
   },
   ja: {
     download:'ダウンロード', language:'言語', eyebrow:'ドキュメント', title:'Kitweft ガイド',
-    intro:'Kitweft v0.1.0-dev.3 は Apple Silicon Mac 限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
+    intro:'Kitweft v0.1.0-dev.3 は Mac、Windows、Linux 向けの限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
     footer:'ローカル中心の開発プレビュー。',
     sections:[
       {title:'はじめに',body:[
@@ -132,7 +132,7 @@ const GUIDE = {
       {title:'Kitweft の開発',body:[
         'デスクトップとコアのクレートは Rust ワークスペースです。固定されたツールチェーンと OS 固有のビルドツールを用意します。コアには cargo test --locked -p kitweft-core、画面を開かないデスクトップのコンパイルには cargo check --locked -p kitweft-desktop を使います。',
         'cargo xtask check はフォーマット、厳格な Clippy、ヘッドレステスト、ネイティブビルドを実行します。ウィンドウの動作までは証明しません。cargo xtask package はローカルプレビューのアーカイブ、インストーラー、チェックサムを作ります。端末へのインストールと入力テストは別のリリース確認です。',
-        'Mac プレビューは手動ダウンロードです。追加検証が完了するまで自動更新チャンネルには掲載しません。'
+        'プレビューは手動ダウンロードです。追加検証が完了するまで自動更新チャンネルには掲載しません。'
       ]},
       {title:'外部ツールとプラグイン宣言',body:[
         '組み込みアダプターはインストール済みプログラムを検出します。カスタムアダプターには名前、絶対パスの実行ファイル、リテラル引数が含まれます。起動前に実行ファイルと展開後の引数を確認します。探索中にリポジトリのファイルは実行しません。',
@@ -156,7 +156,7 @@ const GUIDE = {
   },
   zh: {
     download:'下载', language:'语言', eyebrow:'文档', title:'Kitweft 使用指南',
-    intro:'Kitweft v0.1.0-dev.3 仅在 Apple Silicon Mac 上完成运行验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
+    intro:'Kitweft v0.1.0-dev.3 提供 Mac、Windows 和 Linux 预览版，仅在 Apple Silicon Mac 上完成真机验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
     footer:'以本地为中心的开发预览版。',
     sections:[
       {title:'开始使用',body:[
@@ -182,7 +182,7 @@ const GUIDE = {
       {title:'开发 Kitweft',body:[
         '桌面和核心 crate 组成 Rust 工作区。请安装固定工具链和操作系统所需的原生构建工具。使用 cargo test --locked -p kitweft-core 测试核心逻辑，使用 cargo check --locked -p kitweft-desktop 在不打开窗口的情况下检查桌面编译。',
         'cargo xtask check 执行格式、严格 Clippy、无界面测试和原生构建，但不能证明窗口行为。cargo xtask package 生成本地预览归档、安装程序及校验值。设备安装和输入测试属于单独的发布检查。',
-        'Apple Silicon Mac 预览版可通过 GitHub 手动下载。在更广泛的设备验证完成之前，自动更新渠道将保持为空。'
+        '预览版可通过 GitHub 手动下载。在更广泛的设备验证完成之前，自动更新渠道将保持为空。'
       ]},
       {title:'外部工具与插件声明',body:[
         '内置适配器发现已安装的程序。自定义适配器包含名称、可执行文件绝对路径和原样参数。启动前预览可执行文件及解析后的参数。发现过程中不会执行仓库文件。',

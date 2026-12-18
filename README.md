@@ -18,9 +18,15 @@
 
 ## Get started
 
-**v0.1.0-dev.3 · Limited preview for Apple Silicon Macs**
+**v0.1.0-dev.3 · Limited preview**
 
-[Download ZIP](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip.sha256) · [Install and roll back](docs/packaging.md#local-installation-and-recovery)
+[Mac · Apple Silicon ZIP](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip.sha256) · [Install and roll back](docs/packaging.md#local-installation-and-recovery)
+
+[Windows x64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-windows-x64-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-windows-x64-preview.zip.sha256)
+
+[Linux x86_64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-linux-x86_64-preview.tar.gz) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-linux-x86_64-preview.tar.gz.sha256)
+
+Unsigned Windows and Linux previews. Tested on GitHub runners only. Use a test project and keep OS protections enabled.
 
 This preview is ad hoc signed and has no Apple notarization. macOS may block launch. Start with a test project and keep backups. Intel Mac, Windows and Linux still need device testing.
 
