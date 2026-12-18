@@ -48,6 +48,8 @@ pub struct Providers {
     model_revision: u64,
     running: Option<(Run, Transfer)>,
     results: Vec<Answer>,
+    transcript_scroll: ScrollHandle,
+    last_outcome: Option<(Provider, &'static str)>,
     status: String,
 }
 
@@ -109,6 +111,8 @@ impl Providers {
             model_revision: 0,
             running: None,
             results: Vec::new(),
+            transcript_scroll: ScrollHandle::new(),
+            last_outcome: None,
             status: super::locale::tr(if provider == Provider::Ollama {
                 "Choose a local model before sending"
             } else {
@@ -322,6 +326,21 @@ impl Providers {
             .map(|(_, sent)| sent.destination.0.label())
     }
 
+    pub(super) fn home_activity(&self) -> Option<(&'static str, &'static str)> {
+        self.running_provider()
+            .map(|name| (name, "Running"))
+            .or_else(|| {
+                self.last_outcome
+                    .map(|(provider, state)| (provider.label(), state))
+            })
+    }
+
+    pub(super) fn reveal_latest(&self) {
+        if let Some(index) = self.results.len().checked_sub(1) {
+            self.transcript_scroll.scroll_to_top_of_item(index);
+        }
+    }
+
     pub fn has_draft(&self, cx: &App) -> bool {
         !self.draft.read(cx).value().is_empty()
     }
@@ -342,7 +361,7 @@ impl Providers {
                     && !self.draft.read(cx).is_composing();
                 let (_, completed) = self.running.take().expect("active provider");
                 self.record_result(completed, result);
-                self.status = "Completed".into();
+                self.status = super::locale::tr("Answer ready").into();
                 if unchanged {
                     self.note = None;
                     self.draft
@@ -351,6 +370,7 @@ impl Providers {
                 cx.notify();
             }
             Err(error) => {
+                self.last_outcome = Some((sent.destination.0, "Request failed"));
                 self.running = None;
                 self.status = format!("Request failed · {error}");
                 cx.notify();
@@ -363,11 +383,13 @@ impl Providers {
         let brief = sent.adapter.filter(|b| {
             sent.prompt == b.prompt() && b.validate(&self.root).is_ok() && result.text.len() <= 8192
         });
+        self.last_outcome = Some((sent.destination.0, "Answer ready"));
         self.results.push(Answer {
             destination: sent.destination,
             result,
             adapter: brief,
         });
+        self.reveal_latest();
     }
     fn handoff_answer(&self, index: usize, cx: &mut Context<Self>) {
         let Some(answer) = self.results.get(index) else {
@@ -568,16 +590,25 @@ impl Providers {
                 .detach();
                 self.status = format!("{} is working…", self.provider.label());
             }
-            Err(error) => self.status = format!("Could not start · {error}"),
+            Err(error) => {
+                self.last_outcome = Some((self.provider, "Request failed"));
+                self.status = format!("Could not start · {error}");
+            }
         }
         cx.notify();
     }
 
     fn stop(&mut self, cx: &mut Context<Self>) {
-        if let Some((run, _)) = self.running.as_mut() {
+        if let Some((run, sent)) = self.running.as_mut() {
             self.status = match run.stop() {
-                Ok(()) => "Stopped".into(),
-                Err(error) => format!("Stop failed · {error}"),
+                Ok(()) => {
+                    self.last_outcome = Some((sent.destination.0, "Request stopped"));
+                    super::locale::tr("Request stopped").into()
+                }
+                Err(error) => {
+                    self.last_outcome = Some((sent.destination.0, "Stop failed"));
+                    format!("Stop failed · {error}")
+                }
             };
             self.running = None;
             cx.notify();
@@ -598,6 +629,25 @@ impl Providers {
         self.submit(cx);
         assert!(self.busy(), "{}", self.status);
     }
+    pub(super) fn fixture_home_answer(&mut self, cx: &mut Context<Self>) {
+        assert!(self.home_activity().is_none());
+        self.record_result(
+            Transfer {
+                destination: (Provider::Claude, String::new()),
+                prompt: "private question".into(),
+                adapter: None,
+            },
+            ResultData {
+                run_id: Some(1),
+                text: "private answer".into(),
+                usage: Usage::default(),
+            },
+        );
+        assert_eq!(self.home_activity(), Some(("Claude Code", "Answer ready")));
+        assert_eq!(self.provider, Provider::Gemini);
+        cx.notify();
+    }
+
     pub(super) fn fixture_home_tools(&mut self, cx: &mut Context<Self>) {
         self.detected = vec![Provider::Claude, Provider::Gemini];
         self.provider = Self::initial_provider(self.saved_provider, &self.detected);
@@ -779,6 +829,7 @@ impl Render for Providers {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut transcript = div()
             .id("provider-results")
+            .track_scroll(&self.transcript_scroll)
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()

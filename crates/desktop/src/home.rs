@@ -494,12 +494,33 @@ impl Workspace {
                 "Review mission",
             ));
         }
-        if let Some(provider) = self.providers.read(cx).running_provider() {
-            list = list.child(row(
-                format!("{provider} · {}", locale::tr("Running")),
-                Pane::Providers,
-                "AI providers",
-            ));
+        if let Some((provider, state)) = self.providers.read(cx).home_activity() {
+            let ready = state == "Answer ready";
+            list = list.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .children(super::provider_icon::icon(provider))
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(format!("{provider} · {}", locale::tr(state))),
+                    )
+                    .child(
+                        button(if ready {
+                            "View latest answer"
+                        } else {
+                            "View request"
+                        })
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.show_tool(Pane::Providers, cx);
+                            if ready && s.pane == Pane::Providers {
+                                s.providers.read(cx).reveal_latest();
+                            }
+                        })),
+                    ),
+            );
         }
         for (position, tab) in self
             .shells

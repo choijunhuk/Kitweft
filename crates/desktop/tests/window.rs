@@ -217,7 +217,9 @@ impl Notebook {
                         s.providers.read(cx).home_draft().update(cx,|i,cx|i.set("Changed".into(),cx));
                         s.confirm_home(cx);
                         assert!(!s.providers.read(cx).busy() && s.pane==Pane::Files);
+                        s.providers.update(cx,|p,cx|p.fixture_home_answer(cx));
                     }).unwrap();
+                    cx.background_executor().timer(std::time::Duration::from_millis(800)).await;
                     handle.update(cx,|s,w,_|{
                         std::fs::remove_dir_all(&s.root).unwrap();
                         println!("PASS home draft survives repeated review without sending");
