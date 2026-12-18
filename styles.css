@@ -116,3 +116,8 @@ footer{gap:12px;font-size:12px;flex-wrap:wrap}footer .brand{font-size:16px}.docs
 }
 @media(max-width:360px){.actions{flex-direction:column}.actions a{width:100%}.toplinks{gap:8px}.topbar{gap:8px}.brand{font-size:17px}.github svg{width:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.manual-preview{margin:16px 0 24px;line-height:1.6}
+.manual-preview p{margin:6px 0}
+.manual-preview a,.hero>a.footnote{text-decoration:underline;text-underline-offset:4px}
+.hero>a.footnote{display:inline-block}
