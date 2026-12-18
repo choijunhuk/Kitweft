@@ -48,6 +48,7 @@ pub struct Client {
     edit_lease: Option<crate::worktrees::EditLease>,
     root: PathBuf,
     pub sessions: Vec<Session>,
+    session_page: Option<(String, String)>,
     pub messages: Vec<String>,
     pub status: String,
     limits: Option<AccountLimits>,
@@ -65,7 +66,11 @@ pub struct Client {
 
 enum Action {
     Init(Option<String>),
-    List(Option<String>),
+    List {
+        saved: Option<String>,
+        term: String,
+        cursor: Option<String>,
+    },
     Read(String),
     Fork(String),
     Turns(String, Option<String>),
@@ -295,6 +300,7 @@ impl Client {
             edit_lease: None,
             root,
             sessions: vec![],
+            session_page: None,
             messages: vec![],
             status: "Connecting…".into(),
             limits: None,
@@ -414,6 +420,28 @@ impl Client {
         self.list_sessions(term, None)
     }
     fn list_sessions(&mut self, term: &str, saved: Option<String>) -> io::Result<()> {
+        self.request_sessions(term, saved, None)
+    }
+    pub fn has_more_sessions(&self, term: &str) -> bool {
+        self.session_page
+            .as_ref()
+            .is_some_and(|(query, _)| query == term.trim())
+    }
+    pub fn more_sessions(&mut self, term: &str) -> io::Result<()> {
+        if !self.has_more_sessions(term) {
+            return Err(io::Error::other(
+                "Search again before loading more sessions",
+            ));
+        }
+        let cursor = self.session_page.as_ref().map(|(_, cursor)| cursor.clone());
+        self.request_sessions(term, None, cursor)
+    }
+    fn request_sessions(
+        &mut self,
+        term: &str,
+        saved: Option<String>,
+        cursor: Option<String>,
+    ) -> io::Result<()> {
         self.ready()?;
         let term = term.trim();
         if term.len() > 256 || term.chars().any(char::is_control) {
@@ -424,7 +452,18 @@ impl Client {
             params["searchTerm"] = json!(term);
         }
         self.status = "Reading project sessions…".into();
-        self.request(Action::List(saved), "thread/list", params)
+        if let Some(page) = &cursor {
+            params["cursor"] = json!(page);
+        }
+        self.request(
+            Action::List {
+                saved,
+                term: term.to_owned(),
+                cursor,
+            },
+            "thread/list",
+            params,
+        )
     }
     pub fn fork_selected(&mut self, expected: &str) -> io::Result<()> {
         self.ready()?;
@@ -793,8 +832,40 @@ impl Client {
                 self.connected = true;
                 self.list_sessions("", saved)?;
             }
-            Action::List(saved) => {
-                self.sessions = sessions(&self.root, value);
+            Action::List {
+                saved,
+                term,
+                cursor,
+            } => {
+                if !value["data"]
+                    .as_array()
+                    .is_some_and(|rows| rows.len() <= 50)
+                {
+                    self.status = "Invalid session page. Retry the search.".into();
+                    return Ok(());
+                }
+                if cursor.is_none() {
+                    self.sessions.clear();
+                }
+                let mut seen = self
+                    .sessions
+                    .iter()
+                    .map(|s| s.id.clone())
+                    .collect::<std::collections::HashSet<_>>();
+                self.sessions.extend(
+                    sessions(&self.root, value)
+                        .into_iter()
+                        .filter(|s| !s.id.is_empty() && seen.insert(s.id.clone())),
+                );
+                self.session_page = value["nextCursor"]
+                    .as_str()
+                    .filter(|v| {
+                        !v.is_empty()
+                            && v.len() <= 4096
+                            && !v.chars().any(char::is_control)
+                            && Some(*v) != cursor.as_deref()
+                    })
+                    .map(|next| (term, next.to_owned()));
                 self.status = format!("Connected · {} recent sessions", self.sessions.len());
                 if let Some(id) = saved {
                     if self.sessions.iter().any(|session| session.id == id) {
@@ -1599,6 +1670,49 @@ mod tests {
         client.poll().unwrap();
         assert_eq!(client.selected(), Some("b"));
         assert_eq!(receive()["method"], "thread/turns/list");
+        assert!(requests.try_recv().is_err());
+    }
+
+    #[test]
+    fn session_pages_preserve_search_project_and_selection() {
+        let (io, requests, replies) = Transport::test_pair();
+        let mut c = Client::connect("project".into(), io).unwrap();
+        let recv = || serde_json::from_slice::<Value>(&requests.try_recv().unwrap()).unwrap();
+        let reply =
+            |id: u64, result: Value| replies.send(Ok(json!({"id":id,"result":result}))).unwrap();
+        recv();
+        reply(1, json!({}));
+        c.poll().unwrap();
+        recv();
+        recv();
+        reply(2, json!({"data":[]}));
+        c.poll().unwrap();
+        c.selected = Some("current".into());
+        c.search_sessions(" 작업 ").unwrap();
+        recv();
+        reply(
+            3,
+            json!({"data":[{"id":"one","cwd":"project"}],"nextCursor":"page2"}),
+        );
+        c.poll().unwrap();
+        assert!(c.more_sessions("other").is_err());
+        assert!(requests.try_recv().is_err());
+        c.more_sessions("작업").unwrap();
+        let q = recv();
+        assert_eq!(q["params"]["cursor"], "page2");
+        assert_eq!(q["params"]["searchTerm"], "작업");
+        assert_eq!(q["params"]["cwd"], "project");
+        reply(
+            4,
+            json!({"data":[{"id":"one","cwd":"project"},{"id":"foreign","cwd":"other"},{"id":"two","cwd":"project"}],"nextCursor":"page2"}),
+        );
+        c.poll().unwrap();
+        assert_eq!(
+            c.sessions.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(),
+            ["one", "two"]
+        );
+        assert!(!c.has_more_sessions("작업"));
+        assert_eq!(c.selected(), Some("current"));
         assert!(requests.try_recv().is_err());
     }
 

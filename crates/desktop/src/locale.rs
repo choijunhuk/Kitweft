@@ -1196,6 +1196,11 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "インストール済みの宣言を読み込む",
             "加载已安装声明",
         ],
+        "Load more sessions" => [
+            "대화 목록 더 보기",
+            "セッションをさらに表示",
+            "加载更多会话",
+        ],
         "Load older turns" => ["이전 대화 불러오기", "以前の会話を読み込む", "加载较早对话"],
         "Load role" => ["역할 불러오기", "役割を読み込む", "加载角色"],
         "Merge reviewed PR" => ["검토한 PR 병합", "確認した PR をマージ", "合并已检查的 PR"],
@@ -1414,6 +1419,11 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         "Outbound data handoff" => ["외부 데이터 전송", "外部へのデータ転送", "向外部传输数据"],
         "Discard handoff draft" => ["인계 초안 삭제", "引き継ぎ案を破棄", "丢弃交接草稿"],
         "Draft handoff" => ["인계 초안 만들기", "引き継ぎ案を作成", "起草交接"],
+        "Finish or clear your draft before switching chats." => [
+            "대화를 바꾸기 전에 작성 중인 내용을 마무리하거나 지워 주세요.",
+            "チャットを切り替える前に下書きを仕上げるか消去してください。",
+            "切换对话前，请先完成或清空草稿。",
+        ],
         "Finish the open handoff draft first" => [
             "작성 중인 인계 초안을 먼저 마무리하세요",
             "編集中の引き継ぎを先に完了してください",

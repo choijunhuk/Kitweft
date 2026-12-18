@@ -30,7 +30,7 @@ Codex는 작업 폴더별 세션, 승인, 변경 내역과 계정 한도를 연�
 
 **Project activity**에서 각 AI의 실행 결과와 보고된 사용량을 같은 `run:` ID로 찾을 수 있습니다. Codex 승인 응답도 이 ID에 연결됩니다. 응답을 대기열에 넣은 뒤에도 완료 이벤트가 없으면 결과는 미확인으로 남습니다. 활동 기록에는 변경 보고 여부만 저장합니다. 명령, 프롬프트, 변경 내용은 저장하지 않습니다. 이전 기록과 가져온 사용량 요약에는 실행 ID가 없습니다.
 
-**Search titles** limits the Codex query to the current project. **Fork session** requires confirmation. A successful fork creates a conversation without sending a new turn. Reopen the new session if loading its messages fails. A history page beyond the display budget leaves the visible conversation unchanged.
+**Search titles** limits the Codex query to the current project. **Load more sessions** appends the next page for the same search without opening or sending anything. Searching titles and loading older turns leave the draft in place. Finish or clear a Codex draft before switching conversations, starting a new chat or confirming a fork. **Fork session** requires confirmation. A successful fork creates a conversation without sending a new turn. Reopen the new session if loading its messages fails. A history page beyond the display budget leaves the visible conversation unchanged.
 
 The Usage panel shows the latest 20 local Codex decisions. It distinguishes explicit approval, refusal, policy denial and interruption. A queued message only records local transport acceptance. The audit table stores numeric categories, a project identifier and time. It never records command text, prompts or file contents.
 

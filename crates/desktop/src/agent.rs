@@ -95,6 +95,21 @@ impl Agent {
         }
     }
 
+    fn change_session(
+        &mut self,
+        op: impl FnOnce(&mut Client) -> io::Result<()>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.has_draft(cx) || self.draft.read(cx).is_composing() {
+            self.fork = None;
+            self.error =
+                super::locale::tr("Finish or clear your draft before switching chats.").into();
+            cx.notify();
+            return;
+        }
+        self.run(op, cx);
+    }
+
     fn submit(&mut self, edit: bool, cx: &mut Context<Self>) {
         let input = self.draft.read(cx);
         if input.is_composing() {
@@ -133,6 +148,18 @@ impl Agent {
             return;
         }
         assert_eq!(self.client.as_ref().unwrap().messages.len(), 2);
+        self.draft
+            .update(cx, |input, cx| input.set("unsent".into(), cx));
+        self.fork = Some("fixture".into());
+        self.change_session(Client::new_chat, cx);
+        assert_eq!(self.saved_session().as_deref(), Some("fixture"));
+        assert!(self.fork.is_none());
+        self.change_session(|_| panic!("unexpected session request"), cx);
+        self.reopen_saved("other".into(), cx);
+        assert_eq!(self.draft.read(cx).value(), "unsent");
+        assert!(!self.busy());
+        self.draft
+            .update(cx, |input, cx| input.set(String::new(), cx));
         self.draft_message(0, "You   private prompt", Some("fixture"), cx);
         self.draft_message(1, "Codex   선택한 답변", Some("other"), cx);
         self.draft_message(1, "Codex   선택한 답변", Some("fixture"), cx);
@@ -149,19 +176,17 @@ impl Agent {
             .map(str::to_owned)
     }
     pub fn reopen_saved(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.has_draft(cx)
-            || self.draft.read(cx).is_composing()
-            || self
-                .client
-                .as_ref()
-                .is_some_and(|c| c.connected && c.busy())
+        if self
+            .client
+            .as_ref()
+            .is_some_and(|c| c.connected && c.busy())
         {
             self.error =
                 "Finish the active request or clear the draft before reopening a session.".into();
             cx.notify();
             return;
         }
-        self.run(|c| c.reopen_saved(id), cx);
+        self.change_session(|c| c.reopen_saved(id), cx);
     }
 
     pub fn session_count(&self) -> Option<u8> {
@@ -219,10 +244,9 @@ impl Render for Agent {
                         ),
                     )
                     .when(self.client.is_some(), |d| {
-                        d.child(
-                            button("New chat")
-                                .on_click(cx.listener(|s, _, _, cx| s.run(Client::new_chat, cx))),
-                        )
+                        d.child(button("New chat").on_click(
+                            cx.listener(|s, _, _, cx| s.change_session(Client::new_chat, cx)),
+                        ))
                         .child(
                             button("Refresh")
                                 .on_click(cx.listener(|s, _, _, cx| s.run(Client::refresh, cx))),
@@ -283,7 +307,7 @@ impl Render for Agent {
                         .child(
                             button("Confirm fork").on_click(cx.listener(move |s, _, _, cx| {
                                 if s.fork.as_ref() == Some(&id) {
-                                    s.run(|client| client.fork_selected(&id), cx)
+                                    s.change_session(|client| client.fork_selected(&id), cx)
                                 }
                             })),
                         )
@@ -322,10 +346,22 @@ impl Render for Agent {
                             d.bg(rgb(0x203933)).text_color(rgb(MINT))
                         })
                         .child(div().truncate().child(label))
-                        .on_click(
-                            cx.listener(move |s, _, _, cx| s.run(|c| c.read(id.clone()), cx)),
-                        ),
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.change_session(|c| c.read(id.clone()), cx)
+                        })),
                 );
+            }
+            if !c.busy() && c.has_more_sessions(self.search.read(cx).value()) {
+                list = list.child(button("Load more sessions").on_click(cx.listener(
+                    |s, _, _, cx| {
+                        let field = s.search.read(cx);
+                        if field.is_composing() {
+                            return;
+                        }
+                        let query = field.value().to_owned();
+                        s.run(|client| client.more_sessions(&query), cx)
+                    },
+                )));
             }
             let mut conversation = div()
                 .id("conversation")
