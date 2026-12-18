@@ -407,6 +407,7 @@ pub struct Task {
     pub last_destination: Option<(Engine, String)>,
     pub tokens: Option<u64>,
     pub cost: Option<f64>,
+    prior_cost: Option<f64>,
     pub cost_partial: bool,
     pub attempts: u32,
     pub elapsed: Duration,
@@ -616,6 +617,7 @@ impl Mission {
             last_destination: None,
             tokens: None,
             cost: None,
+            prior_cost: None,
             cost_partial: false,
             attempts: 0,
             elapsed: Duration::ZERO,
@@ -715,7 +717,12 @@ impl Mission {
     /// A failed or cancelled attempt may still have been billed.
     pub fn reported_cost(&self) -> (u64, Option<f64>, bool) {
         let attempts = self.tasks.iter().map(|t| u64::from(t.attempts)).sum();
-        let mut amounts = self.tasks.iter().filter_map(|t| t.cost).peekable();
+        let mut amounts = self
+            .tasks
+            .iter()
+            .flat_map(|t| [t.prior_cost, t.cost])
+            .flatten()
+            .peekable();
         let total = if amounts.peek().is_some() {
             Some(amounts.sum())
         } else {
@@ -1034,7 +1041,9 @@ impl Mission {
         task.run_id = process.run_id();
         task.last_destination = Some((engine, task.profile.model.clone()));
         task.tokens = None;
-        task.cost = None;
+        if let Some(cost) = task.cost.take() {
+            *task.prior_cost.get_or_insert(0.) += cost;
+        }
         task.cost_partial = false;
         task.attempts = task.attempts.saturating_add(1);
         task.runner = Some(Active {
@@ -1159,6 +1168,15 @@ impl Mission {
                     task.cost_partial = answer.partial;
                 }
                 Err(e) => {
+                    if let Job::Cli(run) = &active.process {
+                        let usage = &run.failed_usage;
+                        task.tokens = usage
+                            .input_tokens
+                            .zip(usage.output_tokens)
+                            .and_then(|(i, o)| i.checked_add(o));
+                        task.cost = usage.cost_usd;
+                        task.cost_partial = usage.cost_partial;
+                    }
                     let stop = active.process.stop();
                     task.phase = Phase::Failed;
                     task.result = match stop {

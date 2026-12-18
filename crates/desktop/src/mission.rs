@@ -1598,12 +1598,12 @@ impl Render for Control {
             if !t.result.is_empty() {
                 detail = detail.child(div().mt_3().child(t.result.clone()))
             }
-            if t.phase == Phase::Complete {
+            if matches!(t.phase, Phase::Complete | Phase::Failed) {
                 let usage = t.tokens.map_or_else(
                     || locale::tr("Tokens unavailable").into(),
                     |v| format!("{} {v}", locale::tr("Tokens")),
                 );
-                let cost = cost_label(t.cost, t.cost_partial || t.attempts > 1);
+                let cost = cost_label(t.cost, t.cost_partial);
                 detail = detail.child(
                     div()
                         .mt_3()

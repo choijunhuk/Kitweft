@@ -256,6 +256,7 @@ enum Worker {
 }
 
 pub struct Run {
+    pub(crate) failed_usage: Usage,
     claude_limit: std::sync::Arc<std::sync::OnceLock<ClaudeLimit>>,
     project: Option<i64>,
     pub(crate) run_id: Option<i64>,
@@ -365,6 +366,7 @@ impl Run {
             finished: false,
             exit: None,
             ready_output: None,
+            failed_usage: Usage::default(),
             claude_limit: Default::default(),
         })
     }
@@ -487,6 +489,7 @@ impl Run {
             finished: false,
             exit: None,
             ready_output: None,
+            failed_usage: Usage::default(),
         })
     }
 
@@ -528,17 +531,16 @@ impl Run {
                 .as_ref()
                 .ok()
                 .map(|bytes| decode(self.provider, bytes));
+            let usage = parsed
+                .as_ref()
+                .and_then(|result| result.as_ref().ok().map(|(_, usage)| usage.clone()))
+                .unwrap_or_default();
+            let completed = success && stopped.is_ok() && matches!(&parsed, Some(Ok((Ok(_), _))));
+            if !completed {
+                self.failed_usage = usage.clone();
+            }
             let recorded = if let Some(project) = self.project {
-                let usage = parsed
-                    .as_ref()
-                    .and_then(|result| result.as_ref().ok().map(|(_, usage)| usage.clone()))
-                    .unwrap_or_default();
-                let status =
-                    if success && stopped.is_ok() && matches!(&parsed, Some(Ok((Ok(_), _)))) {
-                        "completed"
-                    } else {
-                        "failed"
-                    };
+                let status = if completed { "completed" } else { "failed" };
                 crate::usage::Ledger::local()
                     .and_then(|db| record(&db, project, self.provider, &usage, self.run_id, status))
                     .is_ok()
