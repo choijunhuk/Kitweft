@@ -547,6 +547,23 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "何をしたいですか？",
             "你想做什么？",
         ],
+        "Not found" => ["찾을 수 없음", "見つかりません", "未找到"],
+        "Refresh tools" => ["다시 찾기", "再検索", "重新查找"],
+        "Tool found. Sign-in was not checked." => [
+            "도구를 찾았습니다. 로그인 상태는 확인하지 않았습니다.",
+            "ツールを検出しました。ログインは未確認です。",
+            "已找到工具，尚未检查登录状态。",
+        ],
+        "Tool list refreshed. Sign-in was not checked." => [
+            "목록을 갱신했습니다. 로그인 상태는 확인하지 않았습니다.",
+            "一覧を更新しました。ログインは未確認です。",
+            "列表已刷新，尚未检查登录状态。",
+        ],
+        "Tool not found. Choose another AI or refresh after installing it." => [
+            "선택한 AI를 찾지 못했습니다. 다른 AI를 고르거나 설치 후 다시 찾아보세요.",
+            "別の AI を選ぶか、インストール後に再検索してください。",
+            "未找到所选 AI。请选择其他 AI 或安装后重新查找。",
+        ],
         "Review your request" => ["전송 전 확인", "送信前に確認", "发送前确认"],
         "Choose an AI to review your message. Nothing is sent yet." => [
             "AI를 고르고 내용을 확인하세요. 아직 전송되지 않습니다.",

@@ -1114,10 +1114,10 @@ impl Workspace {
                     .child(label(&self.root)),
             )
             .when(self.dock != Some(Pane::Providers), |page| {
-                use kitweft_core::adapters::Provider;
                 let panel = self.providers.read(cx);
                 let (selected, model) = panel.destination(cx);
                 let reviewed = panel.reviewed(cx);
+                let needs_model = selected == kitweft_core::adapters::Provider::Ollama && model.is_empty();
                 page.child(
                     div()
                         .flex_none()
@@ -1137,16 +1137,24 @@ impl Workspace {
                         )
                         .child(div().h(px(80.)).child(panel.home_draft()))
                         .child(div().flex().flex_wrap().gap_2().items_center()
-                            .children([Provider::Claude,Provider::Gemini,Provider::Antigravity,Provider::Ollama,Provider::OpenCode,Provider::Aider].into_iter()
-                                .filter(|p| *p != Provider::Aider || cfg!(unix))
-                                .map(|provider| button(provider.label())
-                                    .when(provider==selected, |d|d.bg(rgb(0x275447)).text_color(rgb(MINT)))
+                            .children(providers::CHOICES.iter().copied()
+                                .map(|provider| panel.choice(provider)
                                     .on_click(cx.listener(move|s,_,_,cx|s.providers.update(cx,|p,cx|p.switch(provider,cx))))))
                         )
+                        .when(needs_model, |d| {
+                            let (models, status) = panel.local_choices();
+                            d.child(div().flex().flex_wrap().items_center().gap_2()
+                                .child(button("Find local models").on_click(cx.listener(|s,_,_,cx|s.providers.update(cx,|p,cx|p.list_models(cx)))))
+                                .child(div().text_sm().text_color(rgb(MUTED)).child(status.to_owned())))
+                                .when(!models.is_empty(), |d| d.child(providers::model_picker(models,cx,|s,model,cx|s.providers.update(cx,|p,cx|p.select_model(model,cx)))))
+                        })
                         .when(reviewed, |d|d.child(div().text_sm().text_color(rgb(MINT))
                             .child(format!("{} {} · {}",selected.label(), model, locale::tr("Sending may incur charges. Confirm to send.")))))
                         .child(div().flex().flex_wrap().items_center().gap_2()
-                            .when(!reviewed, |d| d
+                            .when(!panel.selectable(selected), |d|d
+                                .child(div().flex_1().text_sm().child(locale::tr("Tool not found. Choose another AI or refresh after installing it.")))
+                                .child(button("Refresh tools").on_click(cx.listener(|s,_,_,cx|s.providers.update(cx,|p,cx|p.refresh_tools(cx))))))
+                            .when(!reviewed && !needs_model && panel.selectable(selected), |d| d
                                 .child(div().flex_1().text_sm().text_color(rgb(MUTED)).child(locale::tr("Choose an AI to review your message. Nothing is sent yet.")))
                                 .child(button("Review your request").bg(rgb(0x275447))
                                     .on_click(cx.listener(|s,_,_,cx|s.review_home(cx)))))

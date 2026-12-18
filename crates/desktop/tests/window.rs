@@ -174,6 +174,9 @@ impl Notebook {
                 }
                 if std::env::var_os("KITWEFT_TEST_HOME_REQUEST_ONLY").is_some() {
                     handle.update(cx,|s,_,cx|{
+                        s.providers.update(cx,|p,cx|p.fixture_home_tools(cx));
+                        assert!(!s.providers.read(cx).selectable(kitweft_core::adapters::Provider::Antigravity));
+                        assert!(s.providers.read(cx).selectable(kitweft_core::adapters::Provider::Gemini));
                         assert!(!s.home_advanced);
                         s.show_tool(Pane::Files,cx);
                         assert!(s.simple_home());

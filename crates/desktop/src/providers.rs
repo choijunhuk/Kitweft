@@ -20,6 +20,16 @@ struct Answer {
 pub(super) struct AdapterReply(pub Brief, pub String);
 impl EventEmitter<AdapterReply> for Providers {}
 impl EventEmitter<super::memory::AnswerDraft> for Providers {}
+pub(super) const CHOICES: &[Provider] = &[
+    Provider::Claude,
+    Provider::Gemini,
+    Provider::Antigravity,
+    Provider::Ollama,
+    Provider::OpenCode,
+    #[cfg(unix)]
+    Provider::Aider,
+];
+
 pub struct Providers {
     pub(super) claude_quota: kitweft_core::adapters::ClaudeQuota,
     prepared_adapter: Option<Brief>,
@@ -27,8 +37,7 @@ pub struct Providers {
     note: Option<kitweft_core::memory::Note>,
     root: PathBuf,
     provider: Provider,
-    claude_available: bool,
-    gemini_available: bool,
+    detected: Vec<Provider>,
     draft: Entity<TextInput>,
     model: Entity<TextInput>,
     saved_models: std::collections::HashMap<Provider, String>,
@@ -81,8 +90,7 @@ impl Providers {
         Self {
             claude_quota: Default::default(),
             prepared_adapter: None,
-            claude_available: Provider::Claude.available(&root),
-            gemini_available: Provider::Gemini.available(&root),
+            detected: Self::detect(&root),
             root,
             provider: Provider::Claude,
             pending: None,
@@ -201,10 +209,10 @@ impl Providers {
         self.model.update(cx, |field, cx| field.set(saved, cx));
         self.status = if next == Provider::Ollama {
             super::locale::tr("Choose a local model before sending")
-        } else if next.available(&self.root) {
-            "CLI detected · confirm provider configuration before sending"
+        } else if self.selectable(next) {
+            super::locale::tr("Tool found. Sign-in was not checked.")
         } else {
-            "Executable unavailable"
+            super::locale::tr("Tool not found. Choose another AI or refresh after installing it.")
         }
         .into();
         cx.notify();
@@ -212,7 +220,7 @@ impl Providers {
     pub fn busy(&self) -> bool {
         self.running.is_some()
     }
-    fn list_models(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn list_models(&mut self, cx: &mut Context<Self>) {
         if self.loading_models || self.busy() || self.provider != Provider::Ollama {
             return;
         }
@@ -253,7 +261,7 @@ impl Providers {
         })
         .detach();
     }
-    fn select_model(&mut self, model: &str, cx: &mut Context<Self>) {
+    pub(super) fn select_model(&mut self, model: &str, cx: &mut Context<Self>) {
         if self.provider != Provider::Ollama
             || self.busy()
             || self.loading_models
@@ -262,7 +270,12 @@ impl Providers {
         {
             return;
         }
-        if self.pending.is_some() || self.has_draft(cx) {
+        if self.draft.read(cx).is_composing()
+            || self.pending.is_some()
+            || self.note.is_some()
+            || self.prepared_adapter.is_some()
+            || (self.has_draft(cx) && !self.model.read(cx).value().trim().is_empty())
+        {
             self.status = super::locale::tr("Clear the open draft before choosing a model").into();
         } else {
             self.models.clear();
@@ -360,6 +373,43 @@ impl Providers {
             return;
         }
         cx.emit(AdapterReply(brief.clone(), result.text.clone()));
+    }
+
+    fn detect(root: &std::path::Path) -> Vec<Provider> {
+        CHOICES
+            .iter()
+            .copied()
+            .filter(|p| *p != Provider::Ollama && p.available(root))
+            .collect()
+    }
+
+    pub(super) fn choice(&self, provider: Provider) -> Stateful<Div> {
+        button(provider.label())
+            .when(self.provider == provider, |d| {
+                d.bg(rgb(0x275447)).text_color(rgb(MINT))
+            })
+            .when(!self.selectable(provider), |d| {
+                d.opacity(0.55).aria_label(format!(
+                    "{} · {}",
+                    provider.label(),
+                    super::locale::tr("Not found")
+                ))
+            })
+    }
+
+    pub(super) fn selectable(&self, provider: Provider) -> bool {
+        provider == Provider::Ollama || self.detected.contains(&provider)
+    }
+
+    pub(super) fn refresh_tools(&mut self, cx: &mut Context<Self>) {
+        self.detected = Self::detect(&self.root);
+        self.pending = None;
+        self.status = super::locale::tr("Tool list refreshed. Sign-in was not checked.").into();
+        cx.notify();
+    }
+
+    pub(super) fn local_choices(&self) -> (&[String], &str) {
+        (&self.models, &self.status)
     }
 
     pub(super) fn home_draft(&self) -> Entity<TextInput> {
@@ -501,6 +551,11 @@ impl Providers {
         self.submit(cx);
         assert!(self.busy(), "{}", self.status);
     }
+    pub(super) fn fixture_home_tools(&mut self, cx: &mut Context<Self>) {
+        self.detected = vec![Provider::Claude, Provider::Gemini];
+        cx.notify();
+    }
+
     /// A synthetic response uses the same association path as a completed CLI run.
     pub(super) fn fixture_handoff(&mut self, step: usize, cx: &mut Context<Self>) {
         if step == 0 {
@@ -600,15 +655,15 @@ impl Providers {
         self.models = vec!["fixture:small".into()];
         self.draft
             .update(cx, |input, cx| input.set("Review this draft".into(), cx));
-        self.select_model("fixture:small", cx);
-        assert!(self.model.read(cx).value().is_empty());
-        self.draft
-            .update(cx, |input, cx| input.set(String::new(), cx));
         self.select_model("unknown", cx);
         assert!(self.model.read(cx).value().is_empty());
         self.select_model("fixture:small", cx);
         assert_eq!(self.model.read(cx).value(), "fixture:small");
         assert!(self.models.is_empty());
+        assert_eq!(self.draft.read(cx).value(), "Review this draft");
+        self.models = vec!["fixture:other".into()];
+        self.select_model("fixture:other", cx);
+        assert_eq!(self.model.read(cx).value(), "fixture:small");
         self.switch(Provider::OpenCode, cx);
         assert_eq!(self.destination(cx), (Provider::OpenCode, String::new()));
         self.model
@@ -653,7 +708,7 @@ fn usage(usage: &Usage) -> String {
 
 pub(super) fn model_picker<V: 'static>(
     models: &[String],
-    cx: &mut Context<V>,
+    cx: &Context<V>,
     select: fn(&mut V, &str, &mut Context<V>),
 ) -> impl IntoElement + use<V> {
     div()
@@ -775,54 +830,12 @@ impl Render for Providers {
                             .child(self.status.clone()),
                     ),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .flex()
-                    .gap_2()
-                    .p_3()
-                    .child(
-                        button("Claude Code")
-                            .when(self.provider == Provider::Claude, |item| {
-                                item.bg(rgb(0x275447))
-                            })
-                            .on_click(cx.listener(|panel, _, _, cx| {
-                                if !panel.busy() && panel.claude_available {
-                                    panel.switch(Provider::Claude,cx);
-                                }
-                            })),
-                    )
-                    .child(
-                        button("Gemini CLI")
-                            .when(self.provider == Provider::Gemini, |item| {
-                                item.bg(rgb(0x275447))
-                            })
-                            .on_click(cx.listener(|panel, _, _, cx| {
-                                if !panel.busy() && panel.gemini_available {
-                                    panel.switch(Provider::Gemini,cx);
-                                }
-                            })),
-                    )
-                    .child(div().text_color(rgb(MUTED)).child(format!(
-                        "Claude {} · Gemini {}",
-                        if self.claude_available {
-                            "ready"
-                        } else {
-                            "unavailable"
-                        },
-                        if self.gemini_available {
-                            "ready"
-                        } else {
-                            "unavailable"
-                        }
-                    ))),
-            )
-            .child(div().flex().gap_2().px_3().items_center()
-            .children([Provider::OpenCode,Provider::Aider,Provider::Ollama,Provider::Antigravity].into_iter().map(|provider|{
-                button(provider.label()).when(self.provider==provider,|d|d.bg(rgb(0x275447)))
-                    .on_click(cx.listener(move|s,_,_,cx|s.switch(provider,cx)))
-            }))
-            )
+            .child(div().flex().flex_wrap().gap_2().p_3().items_center()
+                .children(CHOICES.iter().copied().map(|provider|{
+                    self.choice(provider).on_click(cx.listener(move|s,_,_,cx|s.switch(provider,cx)))
+                }))
+                .child(button("Refresh tools").on_click(cx.listener(|s,_,_,cx|s.refresh_tools(cx)))))
+            .when(!self.selectable(self.provider), |d| d.child(div().px_3().child(super::locale::tr("Tool not found. Choose another AI or refresh after installing it."))))
             .child(div().flex().gap_2().p_3().items_center()
                 .child(super::locale::tr(match self.provider {
                     Provider::Ollama=>"Installed model",
@@ -872,7 +885,7 @@ impl Render for Providers {
                                         .on_click(cx.listener(|panel, _, _, cx| panel.stop(cx))),
                                 )
                             })
-                            .when(!self.busy(), |item| {
+                            .when(!self.busy() && self.selectable(self.provider), |item| {
                                 item.child(
                                     button(if self.reviewed(cx){ "Confirm send" }else{"Review send"})
                                         .on_click(cx.listener(|panel, _, _, cx| panel.submit(cx))),
