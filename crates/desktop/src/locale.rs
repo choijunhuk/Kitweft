@@ -2594,6 +2594,11 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         "Projects + notes" => ["프로젝트 및 메모", "プロジェクトとメモ", "项目和笔记"],
         "Provenance label" => ["출처 표시", "出所ラベル", "来源标签"],
         "Query" => ["검색어", "検索語", "查询"],
+        "Favorite projects" => [
+            "즐겨찾는 프로젝트",
+            "お気に入りのプロジェクト",
+            "收藏的项目",
+        ],
         "Recent projects" => ["최근 프로젝트", "最近のプロジェクト", "最近的项目"],
         "Recovered prior external outcome · command did not run in this session" => [
             "이전 외부 작업 결과를 복구했습니다 · 이번 세션에서는 명령을 실행하지 않았습니다",

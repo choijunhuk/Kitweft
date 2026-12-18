@@ -229,6 +229,8 @@ struct Workspace {
     backups: Entity<backups::Backups>,
 
     recent: Option<Vec<PathBuf>>,
+    favorite_count: usize,
+    recent_load: Option<Task<()>>,
     git_summary: Option<home::GitOverview>,
     git_available: bool,
     harness_status: String,
@@ -467,6 +469,8 @@ impl Workspace {
 
             pane: Pane::Files,
             recent: None,
+            favorite_count: 0,
+            recent_load: None,
             git_summary: None,
             git_available: false,
             harness_status: String::new(),
@@ -803,6 +807,9 @@ impl Workspace {
         }
         if self.pane == Pane::Shared && pane != Pane::Shared {
             self.shared.update(cx, |panel, cx| panel.pause(cx));
+        }
+        if self.pane == Pane::Projects && pane != Pane::Projects {
+            self.load_recent(cx);
         }
         self.pane = pane;
         if pane == Pane::Files {
@@ -2703,6 +2710,20 @@ impl Render for Workspace {
                 self.pane == Pane::Files
                     && (!self.shells.is_empty() || self.mission.read(cx).activity().is_some()),
                 |d| d.child(self.work_sidebar(cx)),
+            )
+            .when(
+                simple_home && self.recent.as_ref().is_some_and(|paths| !paths.is_empty()),
+                |d| {
+                    d.child(
+                        div()
+                            .id("project-shortcuts")
+                            .max_h(px(260.))
+                            .overflow_y_scroll()
+                            .px_4()
+                            .pb_3()
+                            .child(self.project_shortcuts(cx)),
+                    )
+                },
             )
             .child(
                 div()

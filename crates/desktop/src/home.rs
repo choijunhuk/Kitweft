@@ -180,7 +180,7 @@ impl Workspace {
     }
 }
 
-fn recent(meta: &Value, current: &Path) -> Vec<PathBuf> {
+fn recent(meta: &Value, current: &Path) -> (Vec<PathBuf>, usize) {
     let mut rows: Vec<_> = meta
         .as_object()
         .into_iter()
@@ -190,15 +190,27 @@ fn recent(meta: &Value, current: &Path) -> Vec<PathBuf> {
             if !path.is_absolute() || path == current || entry["archived"] == true {
                 return None;
             }
-            Some((std::cmp::Reverse(entry["opened"].as_u64()?), path))
+            let favorite = entry["favorite"] == true;
+            let opened = entry["opened"].as_u64();
+            (favorite || opened.is_some()).then_some((!favorite, std::cmp::Reverse(opened), path))
         })
         .collect();
     rows.sort_unstable();
-    rows.into_iter()
-        .filter(|(_, path)| path.is_dir())
-        .take(5)
-        .map(|(_, path)| path.to_owned())
-        .collect()
+    let mut paths = Vec::new();
+    let mut favorites = 0;
+    for (ordinary, _, path) in rows {
+        if ordinary && paths.len() - favorites == 5 {
+            break;
+        }
+        if (!ordinary && favorites == 5) || !path.is_dir() {
+            continue;
+        }
+        paths.push(path.to_owned());
+        if !ordinary {
+            favorites += 1;
+        }
+    }
+    (paths, favorites)
 }
 
 fn ci_message(summary: Option<(usize, usize)>) -> String {
@@ -221,16 +233,17 @@ impl Workspace {
                     .ok()?;
             Some(recent(&meta, &current.canonicalize().ok()?))
         });
-        cx.spawn(async move |this, cx| {
+        self.recent_load = Some(cx.spawn(async move |this, cx| {
             let result = job.await;
             let _ = this.update(cx, |s, cx| {
                 if s.root == root {
-                    s.recent = result;
+                    let (paths, favorites) = result.unwrap_or_default();
+                    s.recent = Some(paths);
+                    s.favorite_count = favorites;
                     cx.notify();
                 }
             });
-        })
-        .detach();
+        }));
     }
 
     pub(super) fn resource_controls(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -592,30 +605,57 @@ impl Workspace {
                     }),
             );
         }
-        if self.pane != Pane::Overview
-            && let Some(paths) = &self.recent
-            && !paths.is_empty()
+        if self.pane != Pane::Overview && (!self.simple_home() || self.explorer == Explorer::Hidden)
         {
+            list = list.child(self.project_shortcuts(cx));
+        }
+        list
+    }
+
+    pub(super) fn project_shortcuts(&self, cx: &mut Context<Self>) -> Div {
+        let mut list = div().flex().flex_col().gap_1().text_sm();
+        let paths = self.recent.as_deref().unwrap_or_default();
+        for (i, path) in paths.iter().enumerate() {
+            let favorite = i < self.favorite_count;
+            if i == 0 || i == self.favorite_count {
+                list = list.child(div().mt_2().mb_1().text_xs().text_color(rgb(MUTED)).child(
+                    locale::tr(if favorite {
+                        "Favorite projects"
+                    } else {
+                        "Recent projects"
+                    }),
+                ));
+            }
+            let duplicate = paths
+                .iter()
+                .any(|p| p != path && p.file_name() == path.file_name());
+            let path = path.clone();
             list = list.child(
                 div()
-                    .mt_2()
-                    .text_color(rgb(MINT))
-                    .child(super::locale::tr("Recent projects")),
+                    .id(("recent-project", i))
+                    .role(Role::Button)
+                    .tab_index(0)
+                    .focus_visible(super::keyboard_focus)
+                    .aria_label(path.display().to_string())
+                    .cursor_pointer()
+                    .rounded_md()
+                    .p_1()
+                    .hover(|d| d.bg(rgb(0x25313e)))
+                    .child(div().truncate().child(format!(
+                        "{}{}",
+                        if favorite { "★ " } else { "" },
+                        label(&path)
+                    )))
+                    .when(duplicate, |d| {
+                        d.child(
+                            div()
+                                .text_xs()
+                                .text_color(rgb(MUTED))
+                                .child(path.display().to_string()),
+                        )
+                    })
+                    .on_click(cx.listener(move |s, _, _, cx| s.change_root(path.clone(), cx))),
             );
-            for (i, path) in paths.iter().cloned().enumerate() {
-                list = list.child(
-                    div()
-                        .id(("recent-project", i))
-                        .role(Role::Button)
-                        .tab_index(0)
-                        .focus_visible(super::keyboard_focus)
-                        .aria_label(path.display().to_string())
-                        .cursor_pointer()
-                        .truncate()
-                        .child(path.display().to_string())
-                        .on_click(cx.listener(move |s, _, _, cx| s.change_root(path.clone(), cx))),
-                );
-            }
         }
         list
     }
@@ -656,9 +696,16 @@ mod tests {
         meta["relative"] = serde_json::json!({"opened":8});
         meta[current.join("e").to_str().unwrap()] = serde_json::json!({});
         assert_eq!(
-            recent(&meta, &current),
+            recent(&meta, &current).0,
             ["d", "b", "a"].map(|p| current.join(p))
         );
+        std::fs::create_dir(current.join("e")).unwrap();
+        for name in ["a", "c", "e"] {
+            meta[current.join(name).to_str().unwrap()]["favorite"] = serde_json::json!(true);
+        }
+        let (paths, favorites) = recent(&meta, &current);
+        assert_eq!(favorites, 2);
+        assert_eq!(paths, ["a", "e", "d", "b"].map(|p| current.join(p)));
         std::fs::remove_dir_all(&current).unwrap();
         assert!(ci_message(None).contains("unavailable"));
         assert!(ci_message(Some((3, 2))).contains("3 failed"));
