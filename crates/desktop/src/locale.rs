@@ -555,6 +555,8 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         ],
         "Developer settings" => ["개발자 설정", "開発者設定", "开发者设置"],
         "Hide developer settings" => ["개발자 설정 접기", "開発者設定を閉じる", "收起开发者设置"],
+        "AI chat" => ["AI 대화", "AI チャット", "AI 对话"],
+        "All tools" => ["전체 도구", "すべてのツール", "全部工具"],
         "Workspace overview" => ["작업 공간", "ワークスペース", "工作区"],
         "Sending may incur charges. Confirm to send." => [
             "전송 시 요금이 발생할 수 있습니다. 확인 후 전송하세요.",

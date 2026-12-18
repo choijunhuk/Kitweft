@@ -176,6 +176,13 @@ impl Notebook {
                     handle.update(cx,|s,_,cx|{
                         assert!(!s.home_advanced);
                         s.show_tool(Pane::Files,cx);
+                        assert!(s.simple_home());
+                        s.home_advanced=true;
+                        assert!(!s.simple_home());
+                        s.home_advanced=false;
+                        s.dock=Some(Pane::Providers);
+                        assert!(!s.simple_home());
+                        s.dock=None;
                         s.providers.read(cx).home_draft().update(cx,|i,cx|i.set("처음 쓰는 사람을 위한 소개글을 써 줘".into(),cx));
                     }).unwrap();
                     cx.background_executor().timer(std::time::Duration::from_millis(850)).await;

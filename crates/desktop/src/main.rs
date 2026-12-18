@@ -857,6 +857,19 @@ impl Workspace {
         cx.notify();
     }
 
+    fn simple_home(&self) -> bool {
+        self.pane == Pane::Files
+            && !self.home_advanced
+            && !self.show_agent
+            && !self.show_services
+            && self.shells.is_empty()
+            && self.dock.is_none()
+            && self.document.is_none()
+            && self.lines.is_empty()
+            && !self.searching
+            && !self.editor_tools_open
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = appearance::current();
         let mut row = div()
@@ -2631,6 +2644,7 @@ fn button(name: &'static str) -> Stateful<Div> {
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let editing = self.document.is_some();
+        let simple_home = self.simple_home();
         let root = self.root.clone();
         let mut sidebar = div()
             .w(px(if self.explorer == Explorer::Narrow {
@@ -2768,13 +2782,13 @@ impl Render for Workspace {
             }),
         )
         .flex_1();
-        let mut panel =
-            div()
-                .min_w_0()
-                .flex_1()
-                .flex()
-                .flex_col()
-                .child(
+        let mut panel = div()
+            .min_w_0()
+            .flex_1()
+            .flex()
+            .flex_col()
+            .when(!simple_home, |panel| {
+                panel.child(
                     div()
                         .h(px(48.))
                         .px_5()
@@ -2831,57 +2845,60 @@ impl Render for Workspace {
                             d.child(div().text_color(rgb(MINT)).child(locale::tr("● Unsaved")))
                         }),
                 )
-                .when(self.editor_tools_open, |panel| {
-                    panel.child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap_2()
-                            .px_4()
-                            .py_2()
-                            .child(
-                                button("Remember tabs")
-                                    .on_click(cx.listener(|s, _, _, cx| s.remember_tabs(cx))),
-                            )
-                            .child(
-                                button("Restore tabs")
-                                    .on_click(cx.listener(|s, _, w, cx| s.restore_tabs(w, cx))),
-                            )
-                            .when(editing, |d| {
-                                d.child(button("Prepare IDE selection").on_click(
+            })
+            .when(self.editor_tools_open, |panel| {
+                panel.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .px_4()
+                        .py_2()
+                        .child(
+                            button("Remember tabs")
+                                .on_click(cx.listener(|s, _, _, cx| s.remember_tabs(cx))),
+                        )
+                        .child(
+                            button("Restore tabs")
+                                .on_click(cx.listener(|s, _, w, cx| s.restore_tabs(w, cx))),
+                        )
+                        .when(editing, |d| {
+                            d.child(
+                                button("Prepare IDE selection").on_click(
                                     cx.listener(|s, _, _, cx| s.prepare_ide_selection(cx)),
-                                ))
-                                .child(
-                                    button("Trust & run Tree-sitter").on_click(
-                                        cx.listener(|s, _, _, cx| s.tree_sitter_highlight(cx)),
-                                    ),
-                                )
-                            }),
-                    )
-                })
-                .child(div().h(px(12.)))
-                .when(!self.lines.is_empty(), |panel| {
-                    panel.child(self.git_files(cx))
-                })
-                .when(!self.buffers.is_empty(), |d| d.child(self.editor_tabs(cx)))
-                .when(self.inline.is_some(), |d| d.child(self.inline_panel(cx)))
-                .when(self.searching, |d| {
-                    d.child(self.search_bar(cx))
-                        .when(self.rename.is_some(), |d| d.child(self.rename_preview(cx)))
-                        .when(!self.completions.is_empty(), |d| {
-                            d.child(self.completion_choices(cx))
-                        })
-                        .when(!self.matches.is_empty(), |d| {
-                            d.child(self.search_results(cx))
-                        })
-                })
-                .child(if editing {
-                    self.editor_area(cx).into_any_element()
-                } else if self.lines.is_empty() {
-                    self.welcome(cx).into_any_element()
-                } else {
-                    body.into_any_element()
-                });
+                                ),
+                            )
+                            .child(
+                                button("Trust & run Tree-sitter").on_click(
+                                    cx.listener(|s, _, _, cx| s.tree_sitter_highlight(cx)),
+                                ),
+                            )
+                        }),
+                )
+            })
+            .child(div().h(px(12.)))
+            .when(!self.lines.is_empty(), |panel| {
+                panel.child(self.git_files(cx))
+            })
+            .when(!self.buffers.is_empty(), |d| d.child(self.editor_tabs(cx)))
+            .when(self.inline.is_some(), |d| d.child(self.inline_panel(cx)))
+            .when(self.searching, |d| {
+                d.child(self.search_bar(cx))
+                    .when(self.rename.is_some(), |d| d.child(self.rename_preview(cx)))
+                    .when(!self.completions.is_empty(), |d| {
+                        d.child(self.completion_choices(cx))
+                    })
+                    .when(!self.matches.is_empty(), |d| {
+                        d.child(self.search_results(cx))
+                    })
+            })
+            .child(if editing {
+                self.editor_area(cx).into_any_element()
+            } else if self.lines.is_empty() {
+                self.welcome(cx).into_any_element()
+            } else {
+                body.into_any_element()
+            });
         if editing {
             if !self.diagnostics.is_empty() {
                 panel = panel.child(
@@ -3004,37 +3021,55 @@ impl Render for Workspace {
                                 _ => self.folder.display().to_string(),
                             }),
                     )
-                    .child(
-                        button(if self.shells.is_empty() {
-                            "Start shell"
-                        } else {
-                            "Terminal"
-                        })
-                        .on_click(cx.listener(|s, _, w, cx| {
-                            if s.shells.is_empty() {
-                                s.open_shell(w, cx)
+                    .when(simple_home, |d| {
+                        d.child(
+                            button("Projects").on_click(
+                                cx.listener(|s, _, _, cx| s.show_tool(Pane::Projects, cx)),
+                            ),
+                        )
+                        .child(
+                            button("AI chat").on_click(
+                                cx.listener(|s, _, _, cx| s.show_tool(Pane::Providers, cx)),
+                            ),
+                        )
+                        .child(
+                            button("All tools")
+                                .on_click(cx.listener(|s, _, w, cx| s.toggle_palette(w, cx))),
+                        )
+                    })
+                    .when(!simple_home, |d| {
+                        d.child(
+                            button(if self.shells.is_empty() {
+                                "Start shell"
                             } else {
-                                s.show_services = false;
-                                s.active_shell = Some(s.active_shell.unwrap_or(0));
-                                s.sync_shell_split(cx);
-                                cx.notify()
-                            }
-                        })),
-                    )
-                    .child(
-                        button("Services")
-                            .on_click(cx.listener(|s, _, w, cx| s.toggle_services(w, cx))),
-                    )
-                    .child(
-                        button(if self.show_agent {
-                            "Workspace"
-                        } else {
-                            "Codex"
-                        })
-                        .on_click(cx.listener(|s, _, _, cx| {
-                            s.toggle_agent(cx);
-                        })),
-                    )
+                                "Terminal"
+                            })
+                            .on_click(cx.listener(|s, _, w, cx| {
+                                if s.shells.is_empty() {
+                                    s.open_shell(w, cx)
+                                } else {
+                                    s.show_services = false;
+                                    s.active_shell = Some(s.active_shell.unwrap_or(0));
+                                    s.sync_shell_split(cx);
+                                    cx.notify()
+                                }
+                            })),
+                        )
+                        .child(
+                            button("Services")
+                                .on_click(cx.listener(|s, _, w, cx| s.toggle_services(w, cx))),
+                        )
+                        .child(
+                            button(if self.show_agent {
+                                "Workspace"
+                            } else {
+                                "Codex"
+                            })
+                            .on_click(cx.listener(|s, _, _, cx| {
+                                s.toggle_agent(cx);
+                            })),
+                        )
+                    })
                     .child(button(locale::label()).on_click(cx.listener(|s, _, _, cx| {
                         match locale::cycle() {
                             Ok(()) => cx.refresh_windows(),
@@ -3042,10 +3077,14 @@ impl Render for Workspace {
                         }
                         cx.notify();
                     })))
-                    .child(button("Remember").on_click(cx.listener(|s, _, _, cx| s.remember(cx))))
+                    .when(!simple_home, |d| {
+                        d.child(
+                            button("Remember").on_click(cx.listener(|s, _, _, cx| s.remember(cx))),
+                        )
+                    })
                     .child(button("Open folder").on_click(cx.listener(|s, _, _, cx| s.pick(cx)))),
             )
-            .child(self.toolbar(cx))
+            .when(!simple_home, |d| d.child(self.toolbar(cx)))
             .when(self.palette_open, |d| d.child(self.palette(cx)))
             .child(
                 if let Some(agent) = self.agent.as_ref().filter(|_| self.show_agent) {
