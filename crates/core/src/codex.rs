@@ -64,10 +64,15 @@ pub struct Client {
     pub accepted_prompt: Option<String>,
 }
 
+struct SavedSearch {
+    id: String,
+    cursors: Vec<String>,
+}
+
 enum Action {
     Init(Option<String>),
     List {
-        saved: Option<String>,
+        saved: Option<SavedSearch>,
         term: String,
         cursor: Option<String>,
     },
@@ -420,7 +425,14 @@ impl Client {
         self.list_sessions(term, None)
     }
     fn list_sessions(&mut self, term: &str, saved: Option<String>) -> io::Result<()> {
-        self.request_sessions(term, saved, None)
+        self.request_sessions(
+            term,
+            saved.map(|id| SavedSearch {
+                id,
+                cursors: Vec::new(),
+            }),
+            None,
+        )
     }
     pub fn has_more_sessions(&self, term: &str) -> bool {
         self.session_page
@@ -439,7 +451,7 @@ impl Client {
     fn request_sessions(
         &mut self,
         term: &str,
-        saved: Option<String>,
+        saved: Option<SavedSearch>,
         cursor: Option<String>,
     ) -> io::Result<()> {
         self.ready()?;
@@ -867,11 +879,19 @@ impl Client {
                     })
                     .map(|next| (term, next.to_owned()));
                 self.status = format!("Connected · {} recent sessions", self.sessions.len());
-                if let Some(id) = saved {
-                    if self.sessions.iter().any(|session| session.id == id) {
-                        self.read(id)?;
+                if let Some(mut search) = saved {
+                    if self.sessions.iter().any(|session| session.id == search.id) {
+                        self.read(search.id)?;
+                    } else if let Some((_, next)) = &self.session_page
+                        && search.cursors.len() < 4
+                        && !search.cursors.contains(next)
+                    {
+                        // Only explicit restore follows cursors. Bound it to five pages including the first.
+                        let next = next.clone();
+                        search.cursors.push(next.clone());
+                        self.request_sessions("", Some(search), Some(next))?;
                     } else {
-                        self.status="Saved conversation missing from recent project sessions. Search by title.".into();
+                        self.status = "Saved conversation missing from recent project sessions. Search by title.".into();
                     }
                 }
             }
@@ -1716,6 +1736,47 @@ mod tests {
         assert!(requests.try_recv().is_err());
     }
 
+    #[test]
+    fn saved_lookup_follows_only_bounded_distinct_project_pages() {
+        for (cursors, found) in [
+            (vec!["a", "b", "c"], true),
+            (vec!["a", "b", "a"], false),
+            (vec!["a", "b", "c", "d", "e"], false),
+        ] {
+            let (io, requests, replies) = Transport::test_pair();
+            let mut client = Client::connect("project".into(), io).unwrap();
+            let recv = || serde_json::from_slice::<Value>(&requests.try_recv().unwrap()).unwrap();
+            assert_eq!(recv()["method"], "initialize");
+            client.reopen_saved("saved".into()).unwrap();
+            replies.send(Ok(json!({"id":1,"result":{}}))).unwrap();
+            client.poll().unwrap();
+            assert_eq!(recv()["method"], "initialized");
+            let mut prior = None;
+            for (i, token) in cursors.iter().enumerate() {
+                let page = recv();
+                assert_eq!(page["method"], "thread/list");
+                assert_eq!(page["params"]["cwd"], "project");
+                assert_eq!(page["params"]["cursor"].as_str(), prior);
+                let cwd = if found && i + 1 == cursors.len() {
+                    "project"
+                } else {
+                    "other"
+                };
+                replies.send(Ok(json!({"id":page["id"],"result":{"data":[{"id":"saved","cwd":cwd}],"nextCursor":token}}))).unwrap();
+                client.poll().unwrap();
+                prior = Some(*token);
+            }
+            if found {
+                let read = recv();
+                assert_eq!(read["method"], "thread/read");
+                assert_eq!(read["params"]["threadId"], "saved");
+            } else {
+                assert!(!client.busy());
+                assert!(client.status.contains("missing"));
+            }
+            assert!(requests.try_recv().is_err());
+        }
+    }
     #[test]
     fn reopen_is_one_shot_project_bound_and_read_only() {
         let (io, requests, replies) = Transport::test_pair();

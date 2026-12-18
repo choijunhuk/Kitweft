@@ -12,7 +12,7 @@ On a new project, Home highlights the first detected CLI. If none is found, Home
 | Aider | One request in ask mode | Unknown when the command supplies no usage data | Unix stdin adapter |
 | Ollama | One request to the loopback endpoint on port 11434 | Reported evaluation counts | Requires a local server and a model already installed |
 
-**Remember** stores the selected Codex conversation ID in the local project return record. It omits conversation text. If you include that record in a private backup, its ID is included. Use **Workspace return → Read saved Codex conversation** to request history. Kitweft checks the latest 50 unarchived project sessions and verifies the returned directory. For older conversations, use title search. Clear any active draft first. Opening history does not submit a turn or replay approval decisions.
+**Remember** stores the selected Codex conversation ID in the local project return record. It omits conversation text. If you include that record in a private backup, its ID is included. Use **Workspace return → Read saved Codex conversation** to request history. Kitweft checks up to five pages of unarchived project sessions (50 per page) and verifies the returned directory. For older conversations, use title search. Clear any active draft first. Opening history does not submit a turn or replay approval decisions.
 
 Only Codex has a session browser here. One-shot adapters cannot restore or fork a provider conversation. **AI handoffs** saves a project-scoped note with its source and summary. Copy only the material intended for the next recipient. Choosing a different provider does not send a saved note.
 
@@ -22,7 +22,7 @@ The local usage ledger can recommend a provider by frequency or average reported
 
 ## 한국어 요약
 
-**작업 공간 기억**은 선택한 Codex 대화의 ID를 프로젝트별 복귀 파일에 저장합니다. 이 파일을 비공개 백업에 포함하면 ID도 함께 저장됩니다. **작업 복귀 → 저장한 Codex 대화 읽기**를 누르면 현재 프로젝트의 보관되지 않은 최근 대화 50개와 대조한 후 기록만 읽습니다. 목록에 없으면 제목 검색을 이용하세요. 미전송 초안이 있으면 복귀를 보류하며, 작업이나 승인은 재전송하지 않습니다.
+**작업 공간 기억**은 선택한 Codex 대화의 ID를 프로젝트별 복귀 파일에 저장합니다. 이 파일을 비공개 백업에 포함하면 ID도 함께 저장됩니다. **작업 복귀 → 저장한 Codex 대화 읽기**를 누르면 현재 프로젝트의 보관되지 않은 대화를 최대 5페이지(페이지당 50개)까지 대조한 후 기록만 읽습니다. 목록에 없으면 제목 검색을 이용하세요. 미전송 초안이 있으면 복귀를 보류하며, 작업이나 승인은 재전송하지 않습니다.
 
 Codex는 작업 폴더별 세션, 승인, 변경 내역과 계정 한도를 연결합니다. Claude Code, Gemini CLI, Antigravity(agy), OpenCode, Aider, Ollama는 단일 요청 방식입니다. Aider는 Unix에서만 사용할 수 있습니다. Ollama에서는 로컬 모델 찾기를 누르거나 설치한 모델 이름을 입력합니다.
 
