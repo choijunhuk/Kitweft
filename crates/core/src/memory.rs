@@ -144,22 +144,37 @@ pub fn answer_draft(root: &Path, source: &str, answer: &str) -> io::Result<Note>
     crate::policy::check(root, crate::policy::Action::Memory)?;
     answer_excerpt(source, answer)
 }
-fn answer_excerpt(source: &str, answer: &str) -> io::Result<Note> {
-    let answer = answer.trim();
-    if source.trim().is_empty()
-        || source.len() > 512
-        || source.chars().any(char::is_control)
-        || answer.is_empty()
+pub fn copyable_answer(root: &Path, text: &str) -> io::Result<()> {
+    crate::policy::check(root, crate::policy::Action::Transfer)?;
+    validate_answer(text)
+}
+
+fn validate_answer(answer: &str) -> io::Result<()> {
+    if answer.trim().is_empty()
         || answer
             .chars()
             .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
-        || sensitive(source)
         || sensitive(answer)
     {
         return Err(io::Error::other(
             "Check the selected response for missing text or possible credentials",
         ));
     }
+    Ok(())
+}
+
+fn answer_excerpt(source: &str, answer: &str) -> io::Result<Note> {
+    let answer = answer.trim();
+    if source.trim().is_empty()
+        || source.len() > 512
+        || source.chars().any(char::is_control)
+        || sensitive(source)
+    {
+        return Err(io::Error::other(
+            "Check the selected response for missing text or possible credentials",
+        ));
+    }
+    validate_answer(answer)?;
     let summary = if answer.len() <= 8192 {
         answer.to_owned()
     } else {
@@ -287,6 +302,14 @@ fn add_file(path: &Path, scope: &str, note: Note) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn clipboard_checks_beyond_the_visible_page() {
+        let text = "한글".repeat(12_000);
+        assert!(validate_answer(&text).is_ok());
+        assert!(validate_answer(&format!("{text}\nAPI_KEY=example")).is_err());
+        assert!(validate_answer("bad\0text").is_err());
+    }
+
     #[test]
     fn handoff_excerpt_is_bounded_and_checks_omitted_text() {
         let long = "한글🦀".repeat(1200);

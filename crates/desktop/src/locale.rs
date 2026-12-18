@@ -1814,6 +1814,8 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         "Dock beside editor" => ["편집기 옆에 고정", "エディタの横に固定", "固定到编辑器旁"],
         "Expand panel" => ["패널 확대", "パネルを拡大", "展开面板"],
         "Unpin panel" => ["고정 해제", "固定を解除", "取消固定"],
+        "Copy full answer" => ["답변 전체 복사", "回答全体をコピー", "复制完整回复"],
+        "Answer copied" => ["답변을 복사했습니다", "回答をコピーしました", "回复已复制"],
         "Previous page" => ["이전 페이지", "前のページ", "上一页"],
         "Next page" => ["다음 페이지", "次のページ", "下一页"],
         "Load more repositories" => [

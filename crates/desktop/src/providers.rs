@@ -13,7 +13,23 @@ struct Transfer {
     prompt: String,
     adapter: Option<Brief>,
 }
+fn page_starts(text: &str) -> Vec<usize> {
+    use unicode_segmentation::UnicodeSegmentation;
+    let mut starts = vec![0];
+    if text.len() > 20_000 {
+        starts.extend(
+            text.grapheme_indices(true)
+                .step_by(20_000)
+                .skip(1)
+                .map(|(i, _)| i),
+        );
+    }
+    starts
+}
+
 struct Answer {
+    page: usize,
+    starts: Vec<usize>,
     destination: (Provider, String),
     result: ResultData,
     adapter: Option<Brief>,
@@ -385,12 +401,39 @@ impl Providers {
         });
         self.last_outcome = Some((sent.destination.0, "Answer ready"));
         self.results.push(Answer {
+            page: 0,
+            starts: page_starts(&result.text),
             destination: sent.destination,
             result,
             adapter: brief,
         });
         self.reveal_latest();
     }
+    fn change_page(&mut self, index: usize, page: usize, cx: &mut Context<Self>) {
+        if let Some(answer) = self.results.get_mut(index)
+            && page < answer.starts.len()
+        {
+            answer.page = page;
+            self.transcript_scroll.scroll_to_top_of_item(index);
+            cx.notify();
+        }
+    }
+
+    fn copy_answer(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(answer) = self.results.get(index) else {
+            return;
+        };
+        let text = &answer.result.text;
+        self.status = match kitweft_core::memory::copyable_answer(&self.root, text) {
+            Ok(()) => {
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                super::locale::tr("Answer copied").into()
+            }
+            Err(error) => error.to_string(),
+        };
+        cx.notify();
+    }
+
     fn handoff_answer(&self, index: usize, cx: &mut Context<Self>) {
         let Some(answer) = self.results.get(index) else {
             return;
@@ -841,19 +884,16 @@ impl Render for Providers {
             index,
             Answer {
                 destination: (provider, model),
+                page,
+                starts,
                 result,
                 adapter,
             },
         ) in self.results.iter().enumerate()
         {
-            let display = if result.text.chars().count() > 20_000 {
-                format!(
-                    "{}\n[Display shortened to 20,000 characters]",
-                    result.text.chars().take(20_000).collect::<String>()
-                )
-            } else {
-                result.text.clone()
-            };
+            let page = *page;
+            let end = starts.get(page + 1).copied().unwrap_or(result.text.len());
+            let display = result.text[starts[page]..end].to_owned();
             transcript = transcript.child(
                 div()
                     .id(("answer", index))
@@ -885,6 +925,40 @@ impl Render for Providers {
                             .text_xs()
                             .when_some(result.run_id, |d, id| d.child(format!("run:{id} · ")))
                             .child(usage(&result.usage)),
+                    )
+                    .child(
+                        div()
+                            .mt_2()
+                            .flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                button("Copy full answer")
+                                    .id(("copy-answer", index))
+                                    .on_click(
+                                        cx.listener(move |s, _, _, cx| s.copy_answer(index, cx)),
+                                    ),
+                            )
+                            .when(page > 0, |d| {
+                                d.child(
+                                    button("Previous page").id(("answer-prev", index)).on_click(
+                                        cx.listener(move |s, _, _, cx| {
+                                            s.change_page(index, page - 1, cx)
+                                        }),
+                                    ),
+                                )
+                            })
+                            .when(starts.len() > 1, |d| {
+                                d.child(format!("{} / {}", page + 1, starts.len()))
+                            })
+                            .when(page + 1 < starts.len(), |d| {
+                                d.child(button("Next page").id(("answer-next", index)).on_click(
+                                    cx.listener(move |s, _, _, cx| {
+                                        s.change_page(index, page + 1, cx)
+                                    }),
+                                ))
+                            }),
                     )
                     .child(div().mt_3().child(display))
                     .child(
@@ -1022,6 +1096,16 @@ mod tests {
         }
     }
 
+    #[::core::prelude::v1::test]
+    fn long_answers_keep_combining_sequences_and_the_final_page() {
+        let text = format!("{}e\u{301}{}끝", "가".repeat(19_999), "🦀".repeat(20_000));
+        let starts = super::page_starts(&text);
+        assert_eq!(starts.len(), 3);
+        assert!(text[..starts[1]].ends_with("e\u{301}"));
+        assert_eq!(&text[starts[2]..], "끝");
+        assert_eq!(super::page_starts(&"가".repeat(20_000)), vec![0]);
+        assert_eq!(super::page_starts(""), vec![0]);
+    }
     #[::core::prelude::v1::test]
     fn transfer_is_bound_to_content_provider_and_model() {
         use super::{Provider, Transfer};
