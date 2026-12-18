@@ -182,7 +182,7 @@ impl Providers {
             && self.provider == provider
             && self.model.read(cx).value().trim() == model
     }
-    fn switch(&mut self, next: Provider, cx: &mut Context<Self>) {
+    pub(super) fn switch(&mut self, next: Provider, cx: &mut Context<Self>) {
         if self.busy() || self.provider == next {
             return;
         }
@@ -364,6 +364,23 @@ impl Providers {
 
     pub(super) fn home_draft(&self) -> Entity<TextInput> {
         self.draft.clone()
+    }
+
+    pub(super) fn reviewed(&self, cx: &App) -> bool {
+        self.pending.as_ref().is_some_and(|r| {
+            r.destination == self.destination(cx) && r.prompt == self.draft.read(cx).value()
+        })
+    }
+
+    pub(super) fn confirm_review(&mut self, cx: &mut Context<Self>) {
+        if self.reviewed(cx) {
+            self.submit(cx);
+        }
+    }
+
+    pub(super) fn cancel_review(&mut self, cx: &mut Context<Self>) {
+        self.pending = None;
+        cx.notify();
     }
 
     pub(super) fn review_draft(&mut self, cx: &mut Context<Self>) {
@@ -857,7 +874,7 @@ impl Render for Providers {
                             })
                             .when(!self.busy(), |item| {
                                 item.child(
-                                    button(if self.pending.as_ref().is_some_and(|r|r.destination==self.destination(cx) && r.prompt==self.draft.read(cx).value()){ "Confirm send" }else{"Review send"})
+                                    button(if self.reviewed(cx){ "Confirm send" }else{"Review send"})
                                         .on_click(cx.listener(|panel, _, _, cx| panel.submit(cx))),
                                 )
                             }),

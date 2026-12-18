@@ -190,13 +190,25 @@ impl Notebook {
                         handle.update(cx,|s,_,cx|{
                             s.show_tool(Pane::Files,cx);
                             s.review_home(cx);
-                            assert!(s.pane==Pane::Providers);
+                            assert!(s.pane==Pane::Files);
                             let panel=s.providers.read(cx);
+                            assert!(panel.reviewed(cx));
                             assert_eq!(panel.home_draft().read(cx).value(),"처음 쓰는 사람을 위한 소개글을 써 줘");
                             assert!(!panel.busy());
                         }).unwrap();
                         cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
                     }
+                    handle.update(cx,|s,_,cx|{
+                        s.providers.update(cx,|p,cx|p.switch(kitweft_core::adapters::Provider::Gemini,cx));
+                        assert!(!s.providers.read(cx).reviewed(cx));
+                        s.confirm_home(cx);
+                        assert!(!s.providers.read(cx).busy() && s.pane==Pane::Files);
+                        s.review_home(cx);
+                        assert!(s.providers.read(cx).reviewed(cx));
+                        s.providers.read(cx).home_draft().update(cx,|i,cx|i.set("Changed".into(),cx));
+                        s.confirm_home(cx);
+                        assert!(!s.providers.read(cx).busy() && s.pane==Pane::Files);
+                    }).unwrap();
                     handle.update(cx,|s,w,_|{
                         std::fs::remove_dir_all(&s.root).unwrap();
                         println!("PASS home draft survives repeated review without sending");

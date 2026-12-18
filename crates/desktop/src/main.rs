@@ -1074,10 +1074,21 @@ impl Workspace {
     }
 
     fn review_home(&mut self, cx: &mut Context<Self>) {
+        self.providers
+            .update(cx, |panel, cx| panel.review_draft(cx));
+        if !self.providers.read(cx).reviewed(cx) {
+            self.show_tool(Pane::Providers, cx);
+        }
+    }
+
+    fn confirm_home(&mut self, cx: &mut Context<Self>) {
+        if !self.providers.read(cx).reviewed(cx) {
+            return;
+        }
         self.show_tool(Pane::Providers, cx);
         if self.pane == Pane::Providers {
             self.providers
-                .update(cx, |panel, cx| panel.review_draft(cx));
+                .update(cx, |panel, cx| panel.confirm_review(cx));
         }
     }
 
@@ -1103,7 +1114,10 @@ impl Workspace {
                     .child(label(&self.root)),
             )
             .when(self.dock != Some(Pane::Providers), |page| {
+                use kitweft_core::adapters::Provider;
                 let panel = self.providers.read(cx);
+                let (selected, model) = panel.destination(cx);
+                let reviewed = panel.reviewed(cx);
                 page.child(
                     div()
                         .flex_none()
@@ -1122,23 +1136,25 @@ impl Workspace {
                                 .child(locale::tr("What would you like to do?")),
                         )
                         .child(div().h(px(80.)).child(panel.home_draft()))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .items_center()
-                                .gap_2()
-                                .child(div().flex_1().text_sm().text_color(rgb(MUTED)).child(
-                                    locale::tr(
-                                        "Check the message and choose an AI before sending.",
-                                    ),
-                                ))
-                                .child(
-                                    button("Review your request")
-                                        .bg(rgb(0x275447))
-                                        .on_click(cx.listener(|s, _, _, cx| s.review_home(cx))),
-                                ),
-                        ),
+                        .child(div().flex().flex_wrap().gap_2().items_center()
+                            .children([Provider::Claude,Provider::Gemini,Provider::Antigravity,Provider::Ollama,Provider::OpenCode,Provider::Aider].into_iter()
+                                .filter(|p| *p != Provider::Aider || cfg!(unix))
+                                .map(|provider| button(provider.label())
+                                    .when(provider==selected, |d|d.bg(rgb(0x275447)).text_color(rgb(MINT)))
+                                    .on_click(cx.listener(move|s,_,_,cx|s.providers.update(cx,|p,cx|p.switch(provider,cx))))))
+                        )
+                        .when(reviewed, |d|d.child(div().text_sm().text_color(rgb(MINT))
+                            .child(format!("{} {} · {}",selected.label(), model, locale::tr("Sending may incur charges. Confirm to send.")))))
+                        .child(div().flex().flex_wrap().items_center().gap_2()
+                            .when(!reviewed, |d| d
+                                .child(div().flex_1().text_sm().text_color(rgb(MUTED)).child(locale::tr("Choose an AI to review your message. Nothing is sent yet.")))
+                                .child(button("Review your request").bg(rgb(0x275447))
+                                    .on_click(cx.listener(|s,_,_,cx|s.review_home(cx)))))
+                            .when(reviewed, |d|d
+                                .child(button("Confirm send").bg(rgb(0x275447))
+                                    .on_click(cx.listener(|s,_,_,cx|s.confirm_home(cx))))
+                                .child(div().flex_1())
+                                .child(button("Cancel").on_click(cx.listener(|s,_,_,cx|s.providers.update(cx,|p,cx|p.cancel_review(cx))))))),
                 )
             })
             .when(
@@ -3026,6 +3042,9 @@ impl Render for Workspace {
                             button("Projects").on_click(
                                 cx.listener(|s, _, _, cx| s.show_tool(Pane::Projects, cx)),
                             ),
+                        )
+                        .child(
+                            button("Codex").on_click(cx.listener(|s, _, _, cx| s.toggle_agent(cx))),
                         )
                         .child(
                             button("AI chat").on_click(

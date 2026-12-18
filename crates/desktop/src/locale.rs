@@ -548,10 +548,10 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "你想做什么？",
         ],
         "Review your request" => ["전송 전 확인", "送信前に確認", "发送前确认"],
-        "Check the message and choose an AI before sending." => [
-            "다음 화면에서 AI와 보낼 내용을 확인하세요.",
-            "次の画面で AI と送信内容を確認できます。",
-            "在下一页确认 AI 和要发送的内容。",
+        "Choose an AI to review your message. Nothing is sent yet." => [
+            "AI를 고르고 내용을 확인하세요. 아직 전송되지 않습니다.",
+            "AI を選んで内容を確認してください。まだ送信されません。",
+            "选择 AI 并检查内容。此时不会发送。",
         ],
         "Developer settings" => ["개발자 설정", "開発者設定", "开发者设置"],
         "Hide developer settings" => ["개발자 설정 접기", "開発者設定を閉じる", "收起开发者设置"],
