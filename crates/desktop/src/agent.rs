@@ -100,7 +100,7 @@ impl Agent {
         op: impl FnOnce(&mut Client) -> io::Result<()>,
         cx: &mut Context<Self>,
     ) {
-        if self.has_draft(cx) || self.draft.read(cx).is_composing() {
+        if self.has_draft(cx) {
             self.fork = None;
             self.error =
                 super::locale::tr("Finish or clear your draft before switching chats.").into();
@@ -165,7 +165,8 @@ impl Agent {
         self.draft_message(1, "Codex   선택한 답변", Some("fixture"), cx);
     }
     pub fn has_draft(&self, cx: &App) -> bool {
-        !self.draft.read(cx).value().is_empty()
+        let draft = self.draft.read(cx);
+        draft.is_composing() || !draft.value().is_empty()
     }
 
     pub fn saved_session(&self) -> Option<String> {

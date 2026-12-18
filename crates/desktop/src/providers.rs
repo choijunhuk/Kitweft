@@ -143,7 +143,7 @@ impl Providers {
         note: &kitweft_core::memory::Note,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        if self.busy() || self.has_draft(cx) || self.draft.read(cx).is_composing() {
+        if self.busy() || self.has_draft(cx) {
             return Err("Finish or clear the open AI draft first.".into());
         }
         let text = kitweft_core::memory::handoff(&self.root, note).map_err(|e| e.to_string())?;
@@ -160,7 +160,7 @@ impl Providers {
         brief: &Brief,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        if self.busy() || self.has_draft(cx) || self.draft.read(cx).is_composing() {
+        if self.busy() || self.has_draft(cx) {
             return Err("Finish or clear the open AI draft first.".into());
         }
         brief.validate(&self.root).map_err(|e| e.to_string())?;
@@ -198,7 +198,7 @@ impl Providers {
         status: &str,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        if self.busy() || self.has_draft(cx) || self.draft.read(cx).is_composing() {
+        if self.busy() || self.has_draft(cx) {
             return Err("Finish the open provider request or draft first.".into());
         }
         if prompt.len() > 65536 {
@@ -358,7 +358,8 @@ impl Providers {
     }
 
     pub fn has_draft(&self, cx: &App) -> bool {
-        !self.draft.read(cx).value().is_empty()
+        let draft = self.draft.read(cx);
+        draft.is_composing() || !draft.value().is_empty()
     }
 
     fn poll(&mut self, cx: &mut Context<Self>) -> bool {

@@ -612,6 +612,18 @@ impl Workspace {
         list
     }
 
+    pub(super) fn open_project_window(&mut self, path: &Path, cx: &mut Context<Self>) {
+        self.notice = match path.canonicalize() {
+            Ok(root) if root == path && root.is_dir() => {
+                windows::launch(root, None, None, launcher::Entry::Workspace, cx)
+                    .err()
+                    .unwrap_or_default()
+            }
+            _ => locale::tr("Project folder moved or unavailable. Refresh Projects.").into(),
+        };
+        cx.notify();
+    }
+
     pub(super) fn project_shortcuts(&self, cx: &mut Context<Self>) -> Div {
         let mut list = div().flex().flex_col().gap_1().text_sm();
         let paths = self.recent.as_deref().unwrap_or_default();
@@ -630,31 +642,49 @@ impl Workspace {
                 .iter()
                 .any(|p| p != path && p.file_name() == path.file_name());
             let path = path.clone();
+            let other = path.clone();
+            let switch = div()
+                .flex_1()
+                .min_w_0()
+                .id(("recent-project", i))
+                .role(Role::Button)
+                .tab_index(0)
+                .focus_visible(super::keyboard_focus)
+                .aria_label(path.display().to_string())
+                .cursor_pointer()
+                .rounded_md()
+                .p_1()
+                .hover(|d| d.bg(rgb(0x25313e)))
+                .child(div().truncate().child(format!(
+                    "{}{}",
+                    if favorite { "★ " } else { "" },
+                    label(&path)
+                )))
+                .when(duplicate, |d| {
+                    d.child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(MUTED))
+                            .child(path.display().to_string()),
+                    )
+                })
+                .on_click(cx.listener(move |s, _, _, cx| s.change_root(path.clone(), cx)));
             list = list.child(
-                div()
-                    .id(("recent-project", i))
-                    .role(Role::Button)
-                    .tab_index(0)
-                    .focus_visible(super::keyboard_focus)
-                    .aria_label(path.display().to_string())
-                    .cursor_pointer()
-                    .rounded_md()
-                    .p_1()
-                    .hover(|d| d.bg(rgb(0x25313e)))
-                    .child(div().truncate().child(format!(
-                        "{}{}",
-                        if favorite { "★ " } else { "" },
-                        label(&path)
-                    )))
-                    .when(duplicate, |d| {
-                        d.child(
-                            div()
-                                .text_xs()
-                                .text_color(rgb(MUTED))
-                                .child(path.display().to_string()),
-                        )
-                    })
-                    .on_click(cx.listener(move |s, _, _, cx| s.change_root(path.clone(), cx))),
+                div().flex().items_center().gap_1().child(switch).child(
+                    button("New window")
+                        .id(("project-window", i))
+                        .aria_label(format!(
+                            "{} · {}",
+                            locale::tr("New window"),
+                            other.display()
+                        ))
+                        .text_xs()
+                        .px_1()
+                        .flex_none()
+                        .on_click(
+                            cx.listener(move |s, _, _, cx| s.open_project_window(&other, cx)),
+                        ),
+                ),
             );
         }
         list

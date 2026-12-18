@@ -2594,6 +2594,17 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         "Projects + notes" => ["프로젝트 및 메모", "プロジェクトとメモ", "项目和笔记"],
         "Provenance label" => ["출처 표시", "出所ラベル", "来源标签"],
         "Query" => ["검색어", "検索語", "查询"],
+        "New window" => ["새 창", "新規ウィンドウ", "新窗口"],
+        "Project folder moved or unavailable. Refresh Projects." => [
+            "프로젝트 폴더를 찾지 못했습니다. 프로젝트 목록을 새로 고쳐 주세요.",
+            "プロジェクト一覧を更新してください。",
+            "项目文件夹不可用，请刷新项目列表。",
+        ],
+        "Finish your AI request or clear its draft first." => [
+            "AI 요청을 마치거나 초안을 지워 주세요. 다른 프로젝트는 새 창에서 열 수 있습니다.",
+            "AI の依頼を完了するか下書きを消去してください。別のプロジェクトは新規ウィンドウで開けます。",
+            "请完成 AI 请求或清空草稿。其他项目可在新窗口打开。",
+        ],
         "Favorite projects" => [
             "즐겨찾는 프로젝트",
             "お気に入りのプロジェクト",

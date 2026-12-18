@@ -172,6 +172,42 @@ impl Notebook {
                     }).unwrap();
                     return;
                 }
+                if std::env::var_os("KITWEFT_TEST_PROJECT_WINDOW_ONLY").is_some() {
+                    let second = handle.update(cx,|s,_,cx|{
+                        let second = s.root.join("second");
+                        std::fs::create_dir(&second).unwrap();
+                        s.providers.read(cx).home_draft().update(cx,|i,cx|i.set("private draft".into(),cx));
+                        s.change_root(second.clone(),cx);
+                        assert_ne!(s.root,second);
+                        s.open_project_window(&second,cx);
+                        second
+                    }).unwrap();
+                    let until=std::time::Instant::now()+std::time::Duration::from_secs(6);
+                    let other=loop {
+                        let other=handle.update(cx,|s,w,cx|{
+                            assert_eq!(s.providers.read(cx).home_draft().read(cx).value(),"private draft");
+                            cx.windows().into_iter().find(|h| h.window_id()!=w.window_handle().window_id())
+                                .and_then(|h|h.downcast::<Workspace>())
+                        }).unwrap();
+                        if let Some(other)=other { break other; }
+                        assert!(std::time::Instant::now()<until);
+                        cx.background_executor().timer(std::time::Duration::from_millis(40)).await;
+                    };
+                    other.update(cx,|s,w,cx|{
+                        assert_eq!(s.root,second);
+                        let panel=s.providers.read(cx);
+                        assert!(!panel.has_draft(cx) && !panel.reviewed(cx) && !panel.busy());
+                        assert!(s.shells.is_empty() && s.agent.is_none());
+                        w.remove_window();
+                    }).unwrap();
+                    handle.update(cx,|s,w,cx|{
+                        assert_eq!(s.providers.read(cx).home_draft().read(cx).value(),"private draft");
+                        std::fs::remove_dir_all(&s.root).unwrap();
+                        w.remove_window();
+                    }).unwrap();
+                    println!("PASS independent project window preserves unsent draft without sharing it");
+                    return;
+                }
                 if std::env::var_os("KITWEFT_TEST_HOME_REQUEST_ONLY").is_some() {
                     handle.update(cx,|s,_,cx|{
                         s.providers.update(cx,|p,cx|p.fixture_home_tools(cx));

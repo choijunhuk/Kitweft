@@ -2288,7 +2288,7 @@ impl Workspace {
             || self.providers.read(cx).busy()
             || self.providers.read(cx).has_draft(cx)
         {
-            self.notice = "Finish your AI request or clear its draft first.".into();
+            self.notice = locale::tr("Finish your AI request or clear its draft first.").into();
             cx.notify();
             return false;
         }
