@@ -364,6 +364,32 @@ impl Client {
     pub fn selected(&self) -> Option<&str> {
         self.selected.as_deref()
     }
+    pub fn selected_answer(
+        &self,
+        index: usize,
+        expected: &str,
+        thread: Option<&str>,
+    ) -> Option<&str> {
+        let message = self.messages.get(index)?;
+        if self.selected() != thread || message != expected {
+            return None;
+        }
+        message.strip_prefix("Codex   ")
+    }
+
+    pub fn answer_for_clipboard(
+        &self,
+        index: usize,
+        expected: &str,
+        thread: Option<&str>,
+    ) -> io::Result<&str> {
+        let answer = self
+            .selected_answer(index, expected, thread)
+            .ok_or_else(|| io::Error::other("The selected answer changed. Select it again."))?;
+        crate::memory::copyable_answer(&self.root, answer)?;
+        Ok(answer)
+    }
+
     fn ready(&self) -> io::Result<()> {
         if self.connected && !self.busy() {
             Ok(())
@@ -1840,6 +1866,31 @@ mod tests {
                 .to_string()
                 .contains("expired")
         );
+    }
+    #[test]
+    fn clipboard_binds_the_answer_to_its_thread_and_checks_current_permissions() {
+        let root = std::env::temp_dir().join(format!("kw-clipboard-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let (transport, _requests, _replies) = Transport::test_pair();
+        let mut c = Client::connect(root.canonicalize().unwrap(), transport).unwrap();
+        c.selected = Some("a".into());
+        c.messages = vec![
+            "You   private".into(),
+            "Codex   답변".into(),
+            "Codex   API_KEY=example".into(),
+        ];
+        let read = |index, expected, thread| c.answer_for_clipboard(index, expected, Some(thread));
+        assert_eq!(read(1, "Codex   답변", "a").unwrap(), "답변");
+        assert!(read(1, "Codex   답변", "b").is_err());
+        assert!(read(0, "You   private", "a").is_err());
+        assert!(read(2, "Codex   API_KEY=example", "a").is_err());
+        assert!(read(1, "Codex   stale", "a").is_err());
+        crate::policy::Rules::load(&root)
+            .unwrap()
+            .toggle(crate::policy::Action::Transfer)
+            .unwrap();
+        assert!(read(1, "Codex   답변", "a").is_err());
+        std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn wrong_policy_preserves_session_and_does_not_send() {

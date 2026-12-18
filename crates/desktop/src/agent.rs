@@ -112,12 +112,7 @@ impl Agent {
         cx: &mut Context<Self>,
     ) {
         let Some(client) = &self.client else { return };
-        if client.selected() != session
-            || client.messages.get(index).map(String::as_str) != Some(expected)
-        {
-            return;
-        }
-        let Some(answer) = expected.strip_prefix("Codex   ") else {
+        let Some(answer) = client.selected_answer(index, expected, session) else {
             return;
         };
         let source = session.map_or_else(|| "Codex".into(), |id| format!("Codex · {id}"));
@@ -361,11 +356,40 @@ impl Render for Agent {
                         .child(text.clone())
                         .when(message.starts_with("Codex   "), |row| {
                             let session = c.selected().map(str::to_owned);
-                            row.child(button("Draft handoff").id(("codex-note", index)).on_click(
-                                cx.listener(move |s, _, _, cx| {
-                                    s.draft_message(index, &text, session.as_deref(), cx)
-                                }),
-                            ))
+                            let copy_text = text.clone();
+                            let copy_session = session.clone();
+                            row.child(
+                                button("Copy full answer")
+                                    .id(("codex-copy", index))
+                                    .on_click(cx.listener(move |s, _, _, cx| {
+                                        if let Some(client) = s.client.as_mut() {
+                                            match client.answer_for_clipboard(
+                                                index,
+                                                &copy_text,
+                                                copy_session.as_deref(),
+                                            ) {
+                                                Ok(answer) => {
+                                                    cx.write_to_clipboard(
+                                                        ClipboardItem::new_string(
+                                                            answer.to_owned(),
+                                                        ),
+                                                    );
+                                                    client.status =
+                                                        super::locale::tr("Answer copied").into();
+                                                }
+                                                Err(error) => s.error = error.to_string(),
+                                            }
+                                            cx.notify();
+                                        }
+                                    })),
+                            )
+                            .child(
+                                button("Draft handoff").id(("codex-note", index)).on_click(
+                                    cx.listener(move |s, _, _, cx| {
+                                        s.draft_message(index, &text, session.as_deref(), cx)
+                                    }),
+                                ),
+                            )
                         }),
                 );
             }
