@@ -29,9 +29,7 @@ pub struct Backups {
 
 impl Backups {
     pub fn new(root: PathBuf, cx: &mut Context<Self>) -> Self {
-        let settings = std::env::var_os("HOME")
-            .or_else(|| std::env::var_os("USERPROFILE"))
-            .map(|home| PathBuf::from(home).join(".kitweft"));
+        let settings = kitweft_core::usage::Ledger::settings_dir().ok();
         Self {
             workspace: root,
             settings,

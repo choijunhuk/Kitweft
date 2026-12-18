@@ -297,12 +297,27 @@ impl Ledger {
     }
 
     pub(crate) fn local_path() -> io::Result<std::path::PathBuf> {
+        let dir = Self::settings_dir()?;
+        fs::create_dir_all(&dir)?;
+        Ok(dir.join("usage.sqlite"))
+    }
+
+    pub fn settings_dir() -> io::Result<std::path::PathBuf> {
         let home = std::env::var_os("HOME")
             .or_else(|| std::env::var_os("USERPROFILE"))
             .ok_or_else(|| io::Error::other("No user directory"))?;
-        let dir = Path::new(&home).join(".kitweft");
-        fs::create_dir_all(&dir)?;
-        Ok(dir.join("usage.sqlite"))
+        Self::path_in_home(Path::new(&home))
+    }
+
+    fn path_in_home(home: &Path) -> io::Result<std::path::PathBuf> {
+        // Resolve only the home alias. SQLite must still reject links below it.
+        #[cfg(unix)]
+        let home = home.canonicalize()?;
+        let dir = home.join(".kitweft");
+        if dir.is_symlink() {
+            return Err(io::Error::other("Usage directory cannot be a link"));
+        }
+        Ok(dir)
     }
 
     pub(crate) fn open(path: &Path) -> io::Result<Self> {
@@ -911,6 +926,34 @@ mod tests {
         );
         assert_eq!(matching_provider(profile, None, "rust python"), None);
     }
+    #[cfg(unix)]
+    #[test]
+    fn home_alias_resolves_but_usage_directory_and_database_links_are_rejected() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!("kw-home-alias-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        let home = root.join("home");
+        let alias = root.join("alias");
+        fs::create_dir(&home).unwrap();
+        symlink(&home, &alias).unwrap();
+        let dir = Ledger::path_in_home(&alias).unwrap();
+        assert!(!dir.exists());
+        fs::create_dir(&dir).unwrap();
+        let file = dir.join("usage.sqlite");
+        assert_eq!(file, home.join(".kitweft/usage.sqlite"));
+        drop(Ledger::open(&file).unwrap());
+        let original = root.join("original.sqlite");
+        fs::rename(&file, &original).unwrap();
+        symlink(&original, &file).unwrap();
+        assert!(Ledger::open(&file).is_err());
+        fs::remove_file(file).unwrap();
+        fs::remove_dir(home.join(".kitweft")).unwrap();
+        symlink(&root, home.join(".kitweft")).unwrap();
+        assert!(Ledger::path_in_home(&alias).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn only_complete_cost_history_can_estimate_a_request() {
         let mut t = Totals::default();
