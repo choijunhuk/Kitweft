@@ -172,6 +172,31 @@ impl Notebook {
                     }).unwrap();
                     return;
                 }
+                if std::env::var_os("KITWEFT_TEST_HOME_REQUEST_ONLY").is_some() {
+                    handle.update(cx,|s,_,cx|{
+                        assert!(!s.home_advanced);
+                        s.show_tool(Pane::Files,cx);
+                        s.providers.read(cx).home_draft().update(cx,|i,cx|i.set("처음 쓰는 사람을 위한 소개글을 써 줘".into(),cx));
+                    }).unwrap();
+                    cx.background_executor().timer(std::time::Duration::from_millis(850)).await;
+                    for _ in 0..2 {
+                        handle.update(cx,|s,_,cx|{
+                            s.show_tool(Pane::Files,cx);
+                            s.review_home(cx);
+                            assert!(s.pane==Pane::Providers);
+                            let panel=s.providers.read(cx);
+                            assert_eq!(panel.home_draft().read(cx).value(),"처음 쓰는 사람을 위한 소개글을 써 줘");
+                            assert!(!panel.busy());
+                        }).unwrap();
+                        cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
+                    }
+                    handle.update(cx,|s,w,_|{
+                        std::fs::remove_dir_all(&s.root).unwrap();
+                        println!("PASS home draft survives repeated review without sending");
+                        w.remove_window();
+                    }).unwrap();
+                    return;
+                }
                 if std::env::var_os("KITWEFT_TEST_EDITOR_POLICY_ONLY").is_some(){
                     use kitweft_core::policy::Action;
                     let home=std::path::PathBuf::from(std::env::var_os("HOME").unwrap());

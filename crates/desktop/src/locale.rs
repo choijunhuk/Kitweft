@@ -542,6 +542,30 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         "History" => ["기록", "履歴", "历史"],
         "Backups" => ["백업", "バックアップ", "备份"],
         "Extensions" => ["확장 기능", "拡張機能", "扩展"],
+        "What would you like to do?" => [
+            "무엇을 하고 싶으세요?",
+            "何をしたいですか？",
+            "你想做什么？",
+        ],
+        "Review your request" => ["전송 전 확인", "送信前に確認", "发送前确认"],
+        "Check the message and choose an AI before sending." => [
+            "다음 화면에서 AI와 보낼 내용을 확인하세요.",
+            "次の画面で AI と送信内容を確認できます。",
+            "在下一页确认 AI 和要发送的内容。",
+        ],
+        "Developer settings" => ["개발자 설정", "開発者設定", "开发者设置"],
+        "Hide developer settings" => ["개발자 설정 접기", "開発者設定を閉じる", "收起开发者设置"],
+        "Workspace overview" => ["작업 공간", "ワークスペース", "工作区"],
+        "Sending may incur charges. Confirm to send." => [
+            "전송 시 요금이 발생할 수 있습니다. 확인 후 전송하세요.",
+            "料金が発生する場合があります。確認して送信してください。",
+            "发送可能产生费用，请确认后发送。",
+        ],
+        "Enter a prompt first" => [
+            "요청 내용을 먼저 입력하세요.",
+            "依頼内容を入力してください。",
+            "请先输入请求内容。",
+        ],
         "LOCAL WORKSPACE" => ["로컬 작업 공간", "ローカル作業スペース", "本地工作区"],
         "Quick access" => ["빠른 접근", "クイックアクセス", "快速访问"],
         "Reading folder…" => [

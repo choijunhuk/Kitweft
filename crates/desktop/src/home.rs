@@ -456,7 +456,9 @@ impl Workspace {
                     ),
             );
         }
-        list = list.child(row(ci_message(ci), Pane::Remote, "Remotes"));
+        if ci.is_some() || self.home_advanced || self.pane == Pane::Overview {
+            list = list.child(row(ci_message(ci), Pane::Remote, "Remotes"));
+        }
         let remote = self.remotes.entity_id();
         for (id, label) in self.remotes.read(cx).failed_checks() {
             list = list.child(
@@ -535,7 +537,10 @@ impl Workspace {
         if self.pane != Pane::Overview && !active.is_empty() {
             list = list.child(row(active.join(" · "), Pane::Monitor, "Check ports"));
         }
-        if self.pane != Pane::Overview && self.git_available {
+        if self.pane != Pane::Overview
+            && self.git_available
+            && (self.home_advanced || self.git_summary.is_some())
+        {
             let git_label = self.git_summary.as_ref().map_or_else(
                 || locale::tr("Git status not checked").to_owned(),
                 |summary| {

@@ -879,15 +879,32 @@ impl Ledger {
         Ok(())
     }
     pub fn check_limit(&self) -> io::Result<()> {
-        let (day, month) = self.limits()?;
-        for (limit, period) in [(day, false), (month, true)] {
-            if limit > 0 && self.totals(None, None, period)?.micros >= limit as u64 {
-                return Err(io::Error::other(
-                    "Recorded spending limit reached · review Usage",
-                ));
+        // Read both UTC cutoffs, limits and charges from one SQLite snapshot.
+        let row = self.query(
+            "SELECT daily, monthly,
+             CASE WHEN daily > 0 THEN (SELECT COALESCE(SUM(cost),0) FROM usage
+                 WHERE stamp >= datetime('now','start of day')) ELSE 0 END,
+             CASE WHEN monthly > 0 THEN (SELECT COALESCE(SUM(cost),0) FROM usage
+                 WHERE stamp >= datetime('now','start of month')) ELSE 0 END
+             FROM budgets WHERE id=1",
+            &[],
+        )?;
+        match row.as_slice() {
+            [] => Ok(()),
+            &[day, month, today, this_month]
+                if day >= 0 && month >= 0 && today >= 0 && this_month >= 0 =>
+            {
+                if (day > 0 && today >= day) || (month > 0 && this_month >= month) {
+                    return Err(io::Error::other(
+                        "Recorded spending limit reached · review Usage",
+                    ));
+                }
+                Ok(())
             }
+            _ => Err(io::Error::other(
+                "Invalid budget settings or recorded spending",
+            )),
         }
-        Ok(())
     }
 }
 

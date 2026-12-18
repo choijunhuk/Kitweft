@@ -191,6 +191,7 @@ struct Workspace {
     recovery: Result<session::ReturnSummary, String>,
     supervisors: Option<Result<kitweft_core::supervisor::Inventory, String>>,
     supervisor_scan: Option<Task<()>>,
+    home_advanced: bool,
     saving_return: bool,
     return_history: Result<Vec<session::history::Entry>, String>,
     service_chains: Entity<service_chain::ServiceChains>,
@@ -426,6 +427,7 @@ impl Workspace {
             recovery: Err(String::new()),
             supervisors: None,
             supervisor_scan: None,
+            home_advanced: false,
             saving_return: false,
             return_history: Ok(Vec::new()),
             service_chains: cx.new(|cx| service_chain::ServiceChains::new(root.clone(), cx)),
@@ -1058,6 +1060,14 @@ impl Workspace {
         cx.notify();
     }
 
+    fn review_home(&mut self, cx: &mut Context<Self>) {
+        self.show_tool(Pane::Providers, cx);
+        if self.pane == Pane::Providers {
+            self.providers
+                .update(cx, |panel, cx| panel.review_draft(cx));
+        }
+    }
+
     fn welcome(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let mut page = div()
             .id("home")
@@ -1079,7 +1089,45 @@ impl Workspace {
                     .font_weight(FontWeight::BOLD)
                     .child(label(&self.root)),
             )
-            .child(div().text_color(rgb(MUTED)).child(self.stack_label.clone()))
+            .when(self.dock != Some(Pane::Providers), |page| {
+                let panel = self.providers.read(cx);
+                page.child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .flex_col()
+                        .gap_3()
+                        .p_4()
+                        .rounded_lg()
+                        .bg(rgb(0x17222e))
+                        .border_1()
+                        .border_color(rgb(EDGE))
+                        .child(
+                            div()
+                                .text_lg()
+                                .font_weight(FontWeight::BOLD)
+                                .child(locale::tr("What would you like to do?")),
+                        )
+                        .child(div().h(px(80.)).child(panel.home_draft()))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .items_center()
+                                .gap_2()
+                                .child(div().flex_1().text_sm().text_color(rgb(MUTED)).child(
+                                    locale::tr(
+                                        "Check the message and choose an AI before sending.",
+                                    ),
+                                ))
+                                .child(
+                                    button("Review your request")
+                                        .bg(rgb(0x275447))
+                                        .on_click(cx.listener(|s, _, _, cx| s.review_home(cx))),
+                                ),
+                        ),
+                )
+            })
             .when(
                 self.supervisors.as_ref().is_some_and(|r| match r {
                     Err(_) => true,
@@ -1093,24 +1141,42 @@ impl Workspace {
                 },
             )
             .child(self.attention(cx))
-            .child(self.resource_controls(cx))
             .child(
-                div()
-                    .id("harness")
-                    .flex()
-                    .gap_2()
-                    .child(button("Harness status").on_click(
-                        cx.listener(|s, _, _, cx| s.inspect_harness(HarnessReport::Status, cx)),
-                    ))
-                    .child(button("Scope checks").on_click(
-                        cx.listener(|s, _, _, cx| s.inspect_harness(HarnessReport::Gates, cx)),
-                    ))
-                    .child(button("Read handoff").on_click(
-                        cx.listener(|s, _, _, cx| s.inspect_harness(HarnessReport::Handoff, cx)),
-                    )),
+                div().flex().child(
+                    button(if self.home_advanced {
+                        "Hide developer settings"
+                    } else {
+                        "Developer settings"
+                    })
+                    .on_click(cx.listener(|s, _, _, cx| {
+                        s.home_advanced = !s.home_advanced;
+                        cx.notify();
+                    })),
+                ),
             )
-            .when(!self.harness_status.is_empty(), |d| {
-                d.child(div().text_sm().child(self.harness_status.clone()))
+            .when(self.home_advanced, |page| {
+                page.child(div().text_color(rgb(MUTED)).child(self.stack_label.clone()))
+                    .child(self.resource_controls(cx))
+                    .child(
+                        div()
+                            .id("harness")
+                            .flex()
+                            .gap_2()
+                            .child(
+                                button("Harness status").on_click(cx.listener(|s, _, _, cx| {
+                                    s.inspect_harness(HarnessReport::Status, cx)
+                                })),
+                            )
+                            .child(button("Scope checks").on_click(cx.listener(|s, _, _, cx| {
+                                s.inspect_harness(HarnessReport::Gates, cx)
+                            })))
+                            .child(button("Read handoff").on_click(cx.listener(|s, _, _, cx| {
+                                s.inspect_harness(HarnessReport::Handoff, cx)
+                            }))),
+                    )
+                    .when(!self.harness_status.is_empty(), |d| {
+                        d.child(div().text_sm().child(self.harness_status.clone()))
+                    })
             })
             .child(
                 div()
@@ -2728,7 +2794,13 @@ impl Render for Workspace {
                                 }
                             })))
                         })
-                        .child(div().flex_1().truncate().child(self.title.clone()))
+                        .child(div().flex_1().truncate().child(
+                            if self.title == "Workspace overview" {
+                                locale::tr("Workspace overview").to_owned()
+                            } else {
+                                self.title.clone()
+                            },
+                        ))
                         .child(button("Editor tools").on_click(cx.listener(|s, _, _, cx| {
                             s.editor_tools_open = !s.editor_tools_open;
                             cx.notify();

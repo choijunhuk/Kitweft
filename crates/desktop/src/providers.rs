@@ -362,6 +362,16 @@ impl Providers {
         cx.emit(AdapterReply(brief.clone(), result.text.clone()));
     }
 
+    pub(super) fn home_draft(&self) -> Entity<TextInput> {
+        self.draft.clone()
+    }
+
+    pub(super) fn review_draft(&mut self, cx: &mut Context<Self>) {
+        // Returning from Home must never confirm an earlier review.
+        self.pending = None;
+        self.submit(cx);
+    }
+
     fn submit(&mut self, cx: &mut Context<Self>) {
         if self.running.is_some() || self.draft.read(cx).is_composing() {
             return;
@@ -373,7 +383,7 @@ impl Providers {
         if prompt.trim().is_empty() {
             self.pending = None;
             self.note = None;
-            self.status = "Enter a prompt first".into();
+            self.status = super::locale::tr("Enter a prompt first").into();
             cx.notify();
             return;
         }
@@ -411,10 +421,11 @@ impl Providers {
         }
         if self.pending.as_ref() != Some(&transfer) {
             self.status = format!(
-                "Review {} {} · {} bytes · may incur charges. Confirm to send.",
+                "{} {} · {} B · {}",
                 transfer.destination.0.label(),
                 transfer.destination.1,
-                transfer.prompt.len()
+                transfer.prompt.len(),
+                super::locale::tr("Sending may incur charges. Confirm to send.")
             );
             self.pending = Some(transfer);
             cx.notify();

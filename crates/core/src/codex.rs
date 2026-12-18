@@ -938,6 +938,14 @@ impl Client {
                         self.status = "Codex limit reached. No turn sent. Refresh Usage.".into();
                         return Ok(());
                     }
+                    // Another workspace may have spent the remaining budget during start/resume.
+                    if self.project.is_some()
+                        && let Err(error) =
+                            crate::usage::Ledger::local().and_then(|db| db.check_limit())
+                    {
+                        self.status = format!("No turn sent · {error}");
+                        return Ok(());
+                    }
                     let mut params = json!({"threadId":id,"input":[{"type":"text","text":prompt,"text_elements":[]} ]});
                     if let Some(model) = requested_model {
                         params["model"] = json!(model);
@@ -1434,6 +1442,42 @@ mod tests {
                 .any(|e| e.id == "run:1" && e.summary == "failed · diff reported")
         );
         assert!(events.iter().all(|e| !e.summary.contains("private")));
+
+        // This child process has an isolated ledger shared by both simulated workspaces.
+        let db = Ledger::local().unwrap();
+        let root = PathBuf::from(env::var_os("HOME").unwrap());
+        for (index, resume) in [false, true].into_iter().enumerate() {
+            let (io, requests, replies) = Transport::test_pair();
+            let mut client = Client::connect(root.clone(), io).unwrap();
+            requests.try_recv().unwrap();
+            client.pending = None;
+            client.connected = true;
+            client.project = Some(42);
+            client.selected = resume.then(|| "t".into());
+            db.set_limits((index as i64 + 1) * 100_000, 0).unwrap();
+            client.submit("private prompt".into()).unwrap();
+            let request: Value = serde_json::from_slice(&requests.try_recv().unwrap()).unwrap();
+            assert_eq!(
+                request["method"],
+                if resume {
+                    "thread/resume"
+                } else {
+                    "thread/start"
+                }
+            );
+            assert!(!request.to_string().contains("private prompt"));
+            db.record(43, crate::usage::Source::Claude, Some(1), Some(0.1))
+                .unwrap();
+            replies.send(Ok(json!({"id":request["id"],"result":{"thread":{"id":"t","cwd":root},"sandbox":{"type":"readOnly"},"approvalPolicy":"never"}}))).unwrap();
+            client.poll().unwrap();
+            assert!(
+                client.status.contains("Recorded spending limit reached"),
+                "{}",
+                client.status
+            );
+            assert!(!client.busy() && client.connected);
+            assert!(requests.try_recv().is_err());
+        }
     }
 
     #[test]
