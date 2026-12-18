@@ -98,6 +98,16 @@ pub struct Totals {
     pub missing_cost: u64,
 }
 
+impl Totals {
+    /// Historical mean, rounded down to whole millionths of a dollar for budget checks.
+    pub fn estimate_micros(&self) -> Option<u64> {
+        if self.missing_cost != 0 {
+            return None;
+        }
+        self.micros.checked_div(self.requests)
+    }
+}
+
 pub struct Overview {
     pub limits: (i64, i64),
     pub now: i64,
@@ -221,12 +231,11 @@ pub fn recommend_checked(
                     .is_some_and(|stamp| stamp <= now && now.saturating_sub(stamp) <= 14 * 86_400)
         })
         .filter(|(_, total, _)| {
-            let priced = total.requests.saturating_sub(total.missing_cost);
-            let estimate = total.micros.checked_div(priced).unwrap_or(u64::MAX);
+            let estimate = total.estimate_micros();
             [daily, monthly].iter().all(|budget| {
                 budget
                     .recorded
-                    .is_none_or(|left| total.missing_cost == 0 && estimate < left)
+                    .is_none_or(|left| estimate.is_some_and(|cost| cost < left))
             })
         })
         .map(|(source, total, _)| (*source, *total))
@@ -902,6 +911,18 @@ mod tests {
         );
         assert_eq!(matching_provider(profile, None, "rust python"), None);
     }
+    #[test]
+    fn only_complete_cost_history_can_estimate_a_request() {
+        let mut t = Totals::default();
+        assert_eq!(t.estimate_micros(), None);
+        t.requests = 3;
+        assert_eq!(t.estimate_micros(), Some(0));
+        t.micros = 10;
+        assert_eq!(t.estimate_micros(), Some(3));
+        t.missing_cost = 1;
+        assert_eq!(t.estimate_micros(), None);
+    }
+
     #[test]
     fn recommendation_uses_fresh_records_and_recorded_budget_without_claiming_live_quota() {
         let fresh = Totals {

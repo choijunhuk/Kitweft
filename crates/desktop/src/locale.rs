@@ -2898,6 +2898,16 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         "All workspaces" => ["모든 작업 공간", "全ワークスペース", "所有工作区"],
         "Requests" => ["요청 수", "リクエスト数", "请求数"],
         "Tokens" => ["토큰 수", "トークン数", "令牌数"],
+        "Estimated per request · project average this month" => [
+            "요청당 예상 비용 · 이번 달 프로젝트 평균",
+            "リクエスト単価の目安 · 今月のプロジェクト平均",
+            "每次请求预估费用 · 本月项目平均值",
+        ],
+        "No estimate · incomplete cost history" => [
+            "비용 기록이 불완전해 추정할 수 없습니다",
+            "費用記録が不完全なため推定できません",
+            "费用记录不完整，无法估算",
+        ],
         "Requests with incomplete cost" => [
             "비용 정보가 불완전한 요청 수",
             "費用情報が不完全なリクエスト数",

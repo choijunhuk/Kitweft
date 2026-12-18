@@ -26,6 +26,7 @@ enum Summary {
     Quota(kitweft_core::codex::QuotaSnapshot),
     Claude(ClaudeLimit, i64),
     Total(Option<Source>, Totals),
+    Estimate(Totals),
     Remaining(Option<u64>, bool),
     Label(&'static str),
     Detail(&'static str, String),
@@ -88,7 +89,7 @@ impl Summary {
                 } else if row.missing_cost > 0 {
                     format!("≥ ${:.6}", row.micros as f64 / 1e6)
                 } else {
-                    format!("≈ ${:.4}", row.micros as f64 / 1e6)
+                    format!("${}.{:06}", row.micros / 1_000_000, row.micros % 1_000_000)
                 };
                 let mut line = format!(
                     "{label} · {} {} · {} {tokens} · {cost}",
@@ -112,6 +113,22 @@ impl Summary {
                 }
                 line
             }
+            Self::Estimate(row) => {
+                let Some(cost) = row.estimate_micros() else {
+                    return tr("No estimate · incomplete cost history").into();
+                };
+                let amount = if cost == 0 && row.micros > 0 {
+                    "< $0.000001".to_owned()
+                } else {
+                    format!("≈ ${}.{:06}", cost / 1_000_000, cost % 1_000_000)
+                };
+                format!(
+                    "{} {amount} · {} {}",
+                    tr("Estimated per request · project average this month"),
+                    tr("Requests"),
+                    row.requests
+                )
+            }
             Self::Remaining(None, _) => tr("Recorded-spend limit disabled").into(),
             Self::Remaining(Some(value), incomplete) => {
                 let caveat = if *incomplete {
@@ -120,7 +137,7 @@ impl Summary {
                     tr("Excludes unrecorded and in-flight charges")
                 };
                 format!(
-                    "{} ≈ ${:.4} · {caveat}",
+                    "{} ≈ ${:.6} · {caveat}",
                     tr("Remaining based on recorded spend"),
                     *value as f64 / 1e6
                 )
@@ -393,6 +410,11 @@ impl Usage {
                     recommend_checked(&rows, self.priority, &daily_budget, &monthly_budget, now);
                 lines.push(Summary::Suggestion(recommendation));
                 if let Recommendation::Source(chosen) = recommendation {
+                    if let Some((_, total, _)) =
+                        rows.iter().find(|(source, _, _)| *source == chosen)
+                    {
+                        lines.push(Summary::Estimate(*total));
+                    }
                     for (_, profile) in candidates
                         .into_iter()
                         .filter(|(source, _)| *source == chosen)
@@ -640,6 +662,26 @@ impl Usage {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn estimates_distinguish_sub_micro_costs_from_free_and_unknown() {
+        use super::*;
+        let mut row = Totals {
+            requests: 2,
+            micros: 1,
+            ..Default::default()
+        };
+        assert!(Summary::Estimate(row).text().contains("< $0.000001"));
+        assert!(
+            Summary::Total(Some(Source::Claude), row)
+                .text()
+                .contains("$0.000001")
+        );
+        row.micros = 0;
+        assert!(Summary::Estimate(row).text().contains("≈ $0.000000"));
+        row.missing_cost = 1;
+        assert!(!Summary::Estimate(row).text().contains('$'));
+    }
+
     #[test]
     fn usage_distinguishes_missing_counts_and_preserves_raw_values() {
         use super::*;
