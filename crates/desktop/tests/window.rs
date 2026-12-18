@@ -2014,7 +2014,56 @@ impl Notebook {
     }
 }
 
+fn check_home_windows() {
+    use std::{env, fs, process::Command};
+    let exe = env::current_exe().unwrap();
+    for (scenario, marker) in [
+        (
+            "KITWEFT_TEST_HOME_REQUEST_ONLY",
+            "PASS home draft survives repeated review without sending",
+        ),
+        (
+            "KITWEFT_TEST_PROJECT_WINDOW_ONLY",
+            "PASS independent project window preserves unsent draft without sharing it",
+        ),
+    ] {
+        let home = env::temp_dir().join(format!("kw-home-{}-{scenario}", std::process::id()));
+        fs::create_dir(&home).unwrap();
+        let mut child = Command::new(&exe);
+        for (name, _) in env::vars_os() {
+            if name.to_string_lossy().starts_with("KITWEFT_TEST_") {
+                child.env_remove(name);
+            }
+        }
+        let result = child
+            .env("HOME", &home)
+            .env("USERPROFILE", &home)
+            .env("TMPDIR", &home)
+            .env("TMP", &home)
+            .env("TEMP", &home)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env(scenario, "1")
+            .output();
+        fs::remove_dir_all(home).unwrap();
+        let output = result.unwrap();
+        assert!(
+            output.status.success()
+                && String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .any(|line| line == marker),
+            "{scenario} failed ({})\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
+        println!("{marker}");
+    }
+}
+
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--home-checks")) {
+        check_home_windows();
+        return;
+    }
     #[cfg(target_os = "macos")]
     if std::env::args_os().nth(1).as_deref()
         == Some(std::ffi::OsStr::new("--kitweft-loopback-fixture"))

@@ -29,6 +29,13 @@ jobs:
         run: cargo test --locked -p kitweft-core --test policy shell_revocation -- --nocapture
       - name: Verify Rust formatting, Clippy, headless tests and workspace build
         run: cargo xtask check
+      - name: Verify Home draft review and independent project windows
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          runner=()
+          if [[ "$RUNNER_OS" == Linux ]]; then runner=(xvfb-run -a); fi
+          "${runner[@]}" cargo test --locked -p kitweft-desktop --features window-test --test window -- --home-checks
       - name: Install universal Mac targets
         if: runner.os == 'macOS'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
