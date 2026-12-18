@@ -117,7 +117,14 @@ fn private_temp(parent: &std::path::Path) -> std::io::Result<(std::path::PathBuf
 }
 
 fn settings_lock(file: std::fs::File) -> std::io::Result<std::fs::File> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(350);
+    lock_with_timeout(file, std::time::Duration::from_millis(350))
+}
+
+fn lock_with_timeout(
+    file: std::fs::File,
+    timeout: std::time::Duration,
+) -> std::io::Result<std::fs::File> {
+    let deadline = std::time::Instant::now() + timeout;
     loop {
         match file.try_lock() {
             Ok(()) => return Ok(file),

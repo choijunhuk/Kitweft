@@ -67,7 +67,8 @@ pub(super) fn save(
         .create(true)
         .truncate(false)
         .open(lock_path)?;
-    let _guard = crate::settings_lock(lock)?;
+    // The first save can also create and commit the SQLite history schema.
+    let _guard = crate::lock_with_timeout(lock, std::time::Duration::from_secs(3))?;
     let prior = if file.try_exists()? {
         Some(read_snapshot(file, root)?)
     } else {
@@ -244,6 +245,23 @@ mod tests {
         });
         assert_eq!(super::super::restore(&file), Some((root, None)));
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn save_waits_for_a_slow_history_writer() {
+        let dir = setup("slow");
+        let file = dir.join("return.json");
+        let lock = fs::File::create(file.with_extension("lock")).unwrap();
+        lock.lock().unwrap();
+        std::thread::scope(|scope| {
+            let writer = scope.spawn(|| remember_return(&file, &dir, &ReturnSnapshot::default()));
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            assert!(!file.exists());
+            drop(lock);
+            assert!(writer.join().unwrap().unwrap().is_none());
+        });
+        assert_eq!(recent(&file, &dir).unwrap().len(), 1);
         fs::remove_dir_all(dir).unwrap();
     }
 

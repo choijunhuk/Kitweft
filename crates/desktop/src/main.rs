@@ -191,6 +191,7 @@ struct Workspace {
     recovery: Result<session::ReturnSummary, String>,
     supervisors: Option<Result<kitweft_core::supervisor::Inventory, String>>,
     supervisor_scan: Option<Task<()>>,
+    saving_return: bool,
     return_history: Result<Vec<session::history::Entry>, String>,
     service_chains: Entity<service_chain::ServiceChains>,
     release_assets: Entity<release_assets::ReleaseAssets>,
@@ -425,6 +426,7 @@ impl Workspace {
             recovery: Err(String::new()),
             supervisors: None,
             supervisor_scan: None,
+            saving_return: false,
             return_history: Ok(Vec::new()),
             service_chains: cx.new(|cx| service_chain::ServiceChains::new(root.clone(), cx)),
             release_assets: cx.new(|cx| release_assets::ReleaseAssets::new(root.clone(), cx)),
@@ -990,54 +992,69 @@ impl Workspace {
     }
 
     fn remember(&mut self, cx: &mut Context<Self>) {
-        self.notice = match session::state_file()
-            .ok_or_else(|| std::io::Error::other("Missing user directory"))
-            .and_then(|file| {
-                session::bookmark(
-                    &file,
-                    &self.root,
-                    self.document.as_ref().map(Document::path),
-                )
-            }) {
-            Ok(()) => {
-                let count = |service: bool| {
-                    self.shells
-                        .iter()
-                        .filter(|tab| {
-                            let shell = tab.read(cx);
-                            shell.running() && shell.command.is_some() == service
-                        })
-                        .count()
-                };
-                let tool_selection = self.extensions.read(cx).saved_selection();
-                let snapshot = session::ReturnSnapshot {
-                    tool_selection,
-                    codex_session: self.agent.as_ref().and_then(|a| a.read(cx).saved_session()),
-                    editor_tabs: kitweft_core::tab_restore::restore(&self.root)
-                        .ok()
-                        .and_then(|v| v.paths.len().try_into().ok()),
-                    services: (count(true) + usize::from(self.worktrees.read(cx).has_service()))
-                        .try_into()
-                        .ok(),
-                    terminals: count(false).try_into().ok(),
-                    ai_sessions: self.agent.as_ref().and_then(|a| a.read(cx).session_count()),
-                    external_tools: tool_selection.map(|_| 1),
-                };
-                match session::return_file(&self.root)
-                    .and_then(|path| session::remember_return(&path, &self.root, &snapshot))
+        if self.saving_return {
+            return;
+        }
+        let root = self.root.clone();
+        let document = self.document.as_ref().map(|doc| doc.path().to_owned());
+        let count = |service: bool| {
+            self.shells
+                .iter()
+                .filter(|tab| {
+                    let shell = tab.read(cx);
+                    shell.running() && shell.command.is_some() == service
+                })
+                .count()
+        };
+        let tool_selection = self.extensions.read(cx).saved_selection();
+        let snapshot = session::ReturnSnapshot {
+            tool_selection,
+            codex_session: self.agent.as_ref().and_then(|a| a.read(cx).saved_session()),
+            editor_tabs: kitweft_core::tab_restore::restore(&self.root)
+                .ok()
+                .and_then(|v| v.paths.len().try_into().ok()),
+            services: (count(true) + usize::from(self.worktrees.read(cx).has_service()))
+                .try_into()
+                .ok(),
+            terminals: count(false).try_into().ok(),
+            ai_sessions: self.agent.as_ref().and_then(|a| a.read(cx).session_count()),
+            external_tools: tool_selection.map(|_| 1),
+        };
+        let workspace = self.extensions.entity_id();
+        self.saving_return = true;
+        self.notice = "Saving workspace…".into();
+        let job = cx.background_executor().spawn(async move {
+            let result = session::state_file()
+                .ok_or_else(|| std::io::Error::other("Missing user directory"))
+                .and_then(|file| session::bookmark(&file, &root, document.as_deref()));
+            match result {
+                Err(e) => e.to_string(),
+                Ok(()) => match session::return_file(&root)
+                    .and_then(|path| session::remember_return(&path, &root, &snapshot))
                 {
                     Ok(Some(e)) => format!("Workspace saved · history unavailable · {e}"),
                     Ok(None) => {
                         "Workspace saved · see Workspace return. No commands will restart.".into()
                     }
                     Err(e) => format!("Bookmark saved · return summary or history issue · {e}"),
-                }
+                },
             }
-            Err(e) => e.to_string(),
-        };
-        if self.pane == Pane::Recovery || self.dock == Some(Pane::Recovery) {
-            self.reload_return(cx);
-        }
+        });
+        cx.spawn(async move |this, cx| {
+            let notice = job.await;
+            let _ = this.update(cx, |s, cx| {
+                if s.extensions.entity_id() != workspace {
+                    return;
+                }
+                s.saving_return = false;
+                s.notice = notice;
+                if s.pane == Pane::Recovery || s.dock == Some(Pane::Recovery) {
+                    s.reload_return(cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
         cx.notify();
     }
 
