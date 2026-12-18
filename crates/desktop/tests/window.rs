@@ -208,7 +208,8 @@ impl Notebook {
                         assert_eq!(reopened.read(cx).destination(cx),(kitweft_core::adapters::Provider::Gemini,String::new()));
                         assert!(!reopened.read(cx).has_draft(cx) && !reopened.read(cx).reviewed(cx));
                         let other=cx.new(|cx|providers::Providers::new(s.root.join("another"),cx));
-                        assert_eq!(other.read(cx).destination(cx).0,kitweft_core::adapters::Provider::Claude);
+                        assert_eq!(kitweft_core::layout::Program::Ai.load(&s.root.join("another")).unwrap(),"Automatic");
+                        assert!(!other.read(cx).has_draft(cx) && !other.read(cx).reviewed(cx));
                         s.confirm_home(cx);
                         assert!(!s.providers.read(cx).busy() && s.pane==Pane::Files);
                         s.review_home(cx);

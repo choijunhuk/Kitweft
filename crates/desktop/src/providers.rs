@@ -90,16 +90,13 @@ impl Providers {
             .detach();
         }
         let saved_provider = Program::Ai.load(&root).ok();
-        let provider = CHOICES
-            .iter()
-            .copied()
-            .find(|p| Some(p.label()) == saved_provider)
-            .unwrap_or(Provider::Claude);
+        let detected = Self::detect(&root);
+        let provider = Self::initial_provider(saved_provider, &detected);
         Self {
             saved_provider,
             claude_quota: Default::default(),
             prepared_adapter: None,
-            detected: Self::detect(&root),
+            detected,
             root,
             provider,
             pending: None,
@@ -112,7 +109,12 @@ impl Providers {
             model_revision: 0,
             running: None,
             results: Vec::new(),
-            status: "Choose a provider and send a prompt".into(),
+            status: super::locale::tr(if provider == Provider::Ollama {
+                "Choose a local model before sending"
+            } else {
+                "Choose an AI to review your message. Nothing is sent yet."
+            })
+            .into(),
         }
     }
 
@@ -199,8 +201,23 @@ impl Providers {
             && self.provider == provider
             && self.model.read(cx).value().trim() == model
     }
+    fn remember_provider(&mut self, next: Provider) {
+        self.saved_provider = match self.saved_provider {
+            Some(previous) if previous != next.label() && self.selectable(next) => Program::Ai
+                .select(&self.root, previous, next.label())
+                .ok()
+                .map(|_| next.label()),
+            saved => saved,
+        };
+    }
+
     pub(super) fn switch(&mut self, next: Provider, cx: &mut Context<Self>) {
-        if self.busy() || self.provider == next {
+        if self.busy() {
+            return;
+        }
+        if self.provider == next {
+            self.remember_provider(next);
+            cx.notify();
             return;
         }
         if self.model.read(cx).is_composing() || self.draft.read(cx).is_composing() {
@@ -216,13 +233,7 @@ impl Providers {
         self.model_revision = self.model_revision.wrapping_add(1);
         let saved = self.saved_models.remove(&next).unwrap_or_default();
         self.model.update(cx, |field, cx| field.set(saved, cx));
-        self.saved_provider = match self.saved_provider {
-            Some(previous) if previous != next.label() && self.selectable(next) => Program::Ai
-                .select(&self.root, previous, next.label())
-                .ok()
-                .map(|_| next.label()),
-            saved => saved,
-        };
+        self.remember_provider(next);
         self.status = if self.saved_provider.is_none() {
             super::locale::tr(
                 "Selection applies only to this window. Reopen the project to reload settings.",
@@ -395,6 +406,17 @@ impl Providers {
         cx.emit(AdapterReply(brief.clone(), result.text.clone()));
     }
 
+    fn initial_provider(saved: Option<&str>, detected: &[Provider]) -> Provider {
+        if saved == Some("Automatic") {
+            return detected.first().copied().unwrap_or(Provider::Ollama);
+        }
+        CHOICES
+            .iter()
+            .copied()
+            .find(|p| Some(p.label()) == saved)
+            .unwrap_or(Provider::Claude)
+    }
+
     fn detect(root: &std::path::Path) -> Vec<Provider> {
         CHOICES
             .iter()
@@ -530,6 +552,7 @@ impl Providers {
             &transfer.destination.1,
         ) {
             Ok(run) => {
+                self.remember_provider(self.provider);
                 self.prepared_adapter = None;
                 self.running = Some((run, transfer));
                 cx.spawn(async move |this, cx| {
@@ -577,6 +600,7 @@ impl Providers {
     }
     pub(super) fn fixture_home_tools(&mut self, cx: &mut Context<Self>) {
         self.detected = vec![Provider::Claude, Provider::Gemini];
+        self.provider = Self::initial_provider(self.saved_provider, &self.detected);
         cx.notify();
     }
 
@@ -922,6 +946,30 @@ impl Render for Providers {
 
 #[cfg(test)]
 mod tests {
+
+    #[::core::prelude::v1::test]
+    fn first_open_prefers_detected_tools_but_never_replaces_a_saved_destination() {
+        use super::{Provider, Providers};
+        let found = [Provider::Gemini, Provider::Antigravity];
+        assert_eq!(
+            Providers::initial_provider(Some("Automatic"), &found),
+            Provider::Gemini
+        );
+        assert_eq!(
+            Providers::initial_provider(Some("Automatic"), &[]),
+            Provider::Ollama
+        );
+        assert_eq!(
+            Providers::initial_provider(Some("Claude Code"), &found),
+            Provider::Claude
+        );
+        for provider in super::CHOICES {
+            assert_eq!(
+                Providers::initial_provider(Some(provider.label()), &[]),
+                *provider
+            );
+        }
+    }
 
     #[::core::prelude::v1::test]
     fn transfer_is_bound_to_content_provider_and_model() {

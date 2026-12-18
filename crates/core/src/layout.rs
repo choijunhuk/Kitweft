@@ -64,6 +64,7 @@ impl Program {
     pub fn choices(self) -> &'static [&'static str] {
         match self {
             Self::Ai => &[
+                "Automatic",
                 "Claude Code",
                 "Gemini CLI",
                 "Antigravity",
@@ -198,7 +199,15 @@ mod tests {
         Program::Editor
             .write(&file, &root, "VS Code", "Cursor")
             .unwrap();
-        assert_eq!(Program::Ai.read(&legacy).unwrap(), "Claude Code");
+        assert_eq!(Program::Ai.read(&legacy).unwrap(), "Automatic");
+        Program::Ai
+            .write(&file, &root, "Automatic", "Claude Code")
+            .unwrap();
+        assert!(
+            Program::Ai
+                .write(&file, &root, "Automatic", "Gemini CLI")
+                .is_err()
+        );
         Program::Ai
             .write(&file, &root, "Claude Code", "Gemini CLI")
             .unwrap();
