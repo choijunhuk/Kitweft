@@ -6,6 +6,11 @@
 
 ## 현재 검증 범위
 
+- 2026-12-19 · [홈 개편 프리뷰 v0.1.0-dev.4](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.4) · `728630b`. [세 OS CI](https://github.com/choijunhuk/Kitweft/actions/runs/50406700974)와 [공개 Windows·Linux 파일 재설치 및 창 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50408497216) 통과. 공개 자산 9개를 원본과 대조했다. Apple Silicon에서 네 언어 설정으로 창을 열었다. 실계정 AI 요청과 Windows·Linux 물리 기기 검사는 포함하지 않았다.
+- SHA-256 · macOS ZIP `6dd0d83accd6983823776cccc1a4526c8b6fc1d77264f6b48489e0f066ecd5b0`, Windows x64 ZIP `8dbaf9432d1b6676a9209aaa3f90ae5bffb5bc421eaee239b323bc1303d68227`, Linux x86_64 tar.gz `0c32ab3913995a07de640b9d71a8c3acf1fb92325e28c4098607db4d62f97cdd`.
+
+## dev.3 검증
+
 - 2026-12-19 · [v0.1.0-dev.3](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.3) 커밋 `245703b`의 [3개 OS 빌드](https://github.com/choijunhuk/Kitweft/actions/runs/50401170274)와 [Windows·Linux 공개 다운로드 재검사](https://github.com/choijunhuk/Kitweft/actions/runs/50403679533)가 통과했다. 설치·복원 후 Windows는 창 제목과 응답, Ubuntu는 Xvfb 창 표시를 확인했다. 두 포터블 파일은 미서명이며 실기기 검증은 남아 있다. macOS는 Apple Silicon에서 네 언어 설정으로 창을 확인했다. Antigravity는 모의 CLI로 검사했다.
 - SHA-256 · Windows x64 ZIP `25b9fc59135e744e4cdbcbfc32e1619280849406e215c844a2926095bd4770ad`, Linux x86_64 tar.gz `6dafb7ddeb86ad3480123b6e84b684e42379efd60fe54a619f8a7d3884e67827`, macOS ZIP `00624a29b0e9f62ca1171513a631c0f3e877f8e2200e00894c790eca00ab68a1`.
 

@@ -6,9 +6,9 @@
 
 <p align="center">프로젝트, Git, 터미널과 AI 코딩 에이전트를 한곳에서 관리하는 Rust 데스크톱 앱</p>
 <p align="center">
-  <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip"><img src="docs/brand/download-ko.svg" width="206" alt="Mac용 다운로드"></a>
+  <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-macos-universal-preview.zip"><img src="docs/brand/download-ko.svg" width="206" alt="Mac용 다운로드"></a>
 </p>
-<p align="center"><a href="https://choijunhuk.github.io/Kitweft/?lang=ko">홈페이지</a> &nbsp; · &nbsp; <a href="https://choijunhuk.github.io/Kitweft/guide.html?lang=ko">가이드</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.3">릴리스 노트</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/discussions">토론</a></p>
+<p align="center"><a href="https://choijunhuk.github.io/Kitweft/?lang=ko">홈페이지</a> &nbsp; · &nbsp; <a href="https://choijunhuk.github.io/Kitweft/guide.html?lang=ko">가이드</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.4">릴리스 노트</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/discussions">토론</a></p>
 
 <p align="center">
   <a href="docs/site/assets/workspace-ko.gif"><img src="docs/site/assets/workspace-ko.png" width="100%" alt="Kitweft 분할 편집기와 Git 터미널"></a>
@@ -18,19 +18,21 @@
 
 ## 시작하기
 
-**v0.1.0-dev.3 · 한정 프리뷰**
+**v0.1.0-dev.4 · 한정 프리뷰**
 
-[Mac · Apple Silicon ZIP 다운로드](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip) · [SHA-256 확인](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip.sha256) · [설치와 복구](docs/packaging.md#local-installation-and-recovery)
+[Mac · Apple Silicon ZIP 다운로드](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-macos-universal-preview.zip) · [SHA-256 확인](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-macos-universal-preview.zip.sha256) · [설치와 복구](docs/packaging.md#local-installation-and-recovery)
 
-[Windows x64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-windows-x64-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-windows-x64-preview.zip.sha256)
+[Windows x64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-windows-x64-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-windows-x64-preview.zip.sha256)
 
-[Linux x86_64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-linux-x86_64-preview.tar.gz) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-linux-x86_64-preview.tar.gz.sha256)
+[Linux x86_64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-linux-x86_64-preview.tar.gz) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-linux-x86_64-preview.tar.gz.sha256)
 
 Windows와 Linux는 GitHub 러너에서만 검증한 미서명 프리뷰입니다. OS 보안 설정을 유지하고 테스트 프로젝트에서 사용하세요.
 
 Apple 공증이 없어 macOS에서 실행이 차단될 수 있습니다. 중요한 작업은 백업하고 테스트 프로젝트부터 열어 보세요. Intel Mac, Windows, Linux는 실기기 검증이 남아 있습니다.
 
 ### 프로젝트를 열고 바로 해볼 일
+
+폴더를 열고 홈에 원하는 작업을 적으세요. 설치한 AI를 고른 뒤 **전송 전 확인**을 누르세요. 대상과 내용을 확인하고 **전송 확인**을 눌러야 요청이 전달됩니다. 개발자 기능은 **개발자 설정**에서 펼칠 수 있습니다.
 
 | 작업 | 사용 방법 |
 | --- | --- |

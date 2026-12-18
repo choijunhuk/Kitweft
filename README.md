@@ -6,9 +6,9 @@
 
 <p align="center">A native Rust desktop workspace for your projects, terminals, Git and AI coding agents.</p>
 <p align="center">
-  <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip"><img src="docs/brand/download-en.svg" width="206" alt="Download for Mac"></a>
+  <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-macos-universal-preview.zip"><img src="docs/brand/download-en.svg" width="206" alt="Download for Mac"></a>
 </p>
-<p align="center"><a href="https://choijunhuk.github.io/Kitweft/?lang=en">Website</a> &nbsp; · &nbsp; <a href="https://choijunhuk.github.io/Kitweft/guide.html?lang=en">Guide</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.3">Release notes</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/discussions">Discussions</a></p>
+<p align="center"><a href="https://choijunhuk.github.io/Kitweft/?lang=en">Website</a> &nbsp; · &nbsp; <a href="https://choijunhuk.github.io/Kitweft/guide.html?lang=en">Guide</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.4">Release notes</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/discussions">Discussions</a></p>
 
 <p align="center">
   <a href="docs/site/assets/workspace-en.gif"><img src="docs/site/assets/workspace-en.png" width="100%" alt="Kitweft split editors and live Git terminal"></a>
@@ -18,19 +18,21 @@
 
 ## Get started
 
-**v0.1.0-dev.3 · Limited preview**
+**v0.1.0-dev.4 · Limited preview**
 
-[Mac · Apple Silicon ZIP](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip.sha256) · [Install and roll back](docs/packaging.md#local-installation-and-recovery)
+[Mac · Apple Silicon ZIP](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-macos-universal-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-macos-universal-preview.zip.sha256) · [Install and roll back](docs/packaging.md#local-installation-and-recovery)
 
-[Windows x64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-windows-x64-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-windows-x64-preview.zip.sha256)
+[Windows x64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-windows-x64-preview.zip) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-windows-x64-preview.zip.sha256)
 
-[Linux x86_64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-linux-x86_64-preview.tar.gz) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-linux-x86_64-preview.tar.gz.sha256)
+[Linux x86_64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-linux-x86_64-preview.tar.gz) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.4/Kitweft-linux-x86_64-preview.tar.gz.sha256)
 
 Unsigned Windows and Linux previews. Tested on GitHub runners only. Use a test project and keep OS protections enabled.
 
 This preview is ad hoc signed and has no Apple notarization. macOS may block launch. Start with a test project and keep backups. Intel Mac, Windows and Linux still need device testing.
 
 ### Try it in your project
+
+Open a folder and describe a task on Home. Pick an installed AI, then select **Review your request**. Check the destination before you confirm. Expand **Developer settings** for the full toolbar.
 
 | Task | How it works |
 | --- | --- |
