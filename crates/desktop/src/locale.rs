@@ -924,6 +924,12 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "進行中の Codex ターンを表示",
             "查看正在进行的 Codex 任务",
         ],
+        "Dependent tasks waiting" => [
+            "대기 중인 후속 작업",
+            "待機中の後続タスク",
+            "等待中的后续任务",
+        ],
+        "Review interrupted task" => ["중단된 작업 보기", "中断したタスクを見る", "查看中断的任务"],
         "Blocked or interrupted" => ["차단·중단", "ブロック・中断", "受阻或中断"],
         "Git status not checked" => ["Git 상태 미확인", "Git の状態は未確認", "尚未检查 Git 状态"],
         "Last local Git check" => [

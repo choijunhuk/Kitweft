@@ -382,7 +382,6 @@ impl Workspace {
         };
         let ci = self.remotes.read(cx).ci_summary();
         let workflow = self.workflow.read(cx).attention();
-        let mission = self.mission.read(cx).interrupted();
         if let Some(agent) = self.agent.as_ref().map(|a| a.read(cx))
             && (agent.awaiting_approval() || agent.running())
         {
@@ -494,18 +493,37 @@ impl Workspace {
                     ),
             );
         }
-        if let Some((running, ready, complete)) = self.mission.read(cx).activity() {
-            list = list.child(row(
-                format!(
-                    "{} {running}  ·  {} {ready}  ·  {} {complete}  ·  {} {mission}",
-                    locale::tr("Running"),
-                    locale::tr("Ready"),
-                    locale::tr("Complete"),
-                    locale::tr("Blocked or interrupted")
-                ),
-                Pane::Control,
-                "Review mission",
-            ));
+        let control = self.mission.read(cx);
+        if let Some(summary) = control.home_summary() {
+            list = list.child(row(summary, Pane::Control, "Review mission"));
+            let owner = self.mission.entity_id();
+            let generation = control.generation;
+            for (index, label) in control.interruptions() {
+                list = list.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(div().flex_1().text_color(rgb(0xffbc87)).child(label))
+                        .child(
+                            button("Review interrupted task")
+                                .id(("home-interrupted", index))
+                                .on_click(cx.listener(move |s, _, _, cx| {
+                                    if s.mission.entity_id() != owner
+                                        || s.mission.read(cx).generation != generation
+                                    {
+                                        return;
+                                    }
+                                    s.show_tool(Pane::Control, cx);
+                                    if s.pane == Pane::Control {
+                                        s.mission.update(cx, |control, cx| {
+                                            control.select_role(index, cx)
+                                        });
+                                    }
+                                })),
+                        ),
+                );
+            }
         }
         if let Some((provider, state)) = self.providers.read(cx).home_activity() {
             let ready = state == "Answer ready";

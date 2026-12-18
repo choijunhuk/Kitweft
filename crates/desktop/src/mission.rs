@@ -47,6 +47,38 @@ impl Focus {
     }
 }
 
+fn interruptions(mission: &Mission) -> Vec<(usize, String)> {
+    mission
+        .tasks
+        .iter()
+        .enumerate()
+        .filter(|(_, task)| Focus::Retry.matches(task))
+        .map(|(index, task)| {
+            // Dependencies point only to earlier tasks, so one pass also finds indirect blockers.
+            let mut affected = vec![false; mission.tasks.len()];
+            affected[index] = true;
+            for (i, child) in mission.tasks.iter().enumerate().skip(index + 1) {
+                affected[i] = matches!(child.phase, Phase::Waiting | Phase::Blocked)
+                    && child.needs.iter().any(|&parent| affected[parent]);
+            }
+            let count = affected.into_iter().filter(|&hit| hit).count() - 1;
+            let mut text = format!(
+                "#{} {} · {}",
+                index + 1,
+                task.role,
+                locale::tr(task.phase.label())
+            );
+            if count > 0 {
+                text.push_str(&format!(
+                    " · {} {count}",
+                    locale::tr("Dependent tasks waiting")
+                ));
+            }
+            (index, text)
+        })
+        .collect()
+}
+
 pub struct Control {
     pub(super) codex: Option<WeakEntity<super::agent::Agent>>,
     claude_quota: kitweft_core::adapters::ClaudeQuota,
@@ -306,14 +338,28 @@ impl Control {
         cx.notify();
     }
 
-    pub fn interrupted(&self) -> usize {
-        self.mission.as_ref().map_or(0, |m| {
-            m.tasks
-                .iter()
-                .filter(|s| matches!(s.phase, Phase::Blocked | Phase::Cancelled | Phase::Failed))
-                .count()
-        })
+    pub(super) fn home_summary(&self) -> Option<String> {
+        let mission = self.mission.as_ref()?;
+        let (running, ready, complete) = self.activity()?;
+        let mut text = format!(
+            "{} {complete}/{} · {} {running} · {} {ready}",
+            locale::tr("Complete"),
+            mission.tasks.len(),
+            locale::tr("Running"),
+            locale::tr("Ready")
+        );
+        let (attempts, cost, partial) = mission.reported_cost();
+        if attempts > 0 {
+            text.push_str(" · ");
+            text.push_str(&cost_label(cost, partial));
+        }
+        Some(text)
     }
+
+    pub(super) fn interruptions(&self) -> Vec<(usize, String)> {
+        self.mission.as_ref().map(interruptions).unwrap_or_default()
+    }
+
     pub(super) fn activity(&self) -> Option<(usize, usize, usize)> {
         let m = self.mission.as_ref()?;
         let count = |phase| m.tasks.iter().filter(|t| t.phase == phase).count();
@@ -1583,6 +1629,16 @@ mod model_confirmation_tests {
         assert_eq!(Focus::Ready.next(&m, 0), None);
         assert_eq!(Focus::Retry.next(&m, 0), Some(4));
         assert_eq!(Focus::Retry.next(&m, 4), Some(0));
+        let affected = super::interruptions(&m);
+        assert_eq!(affected.len(), 2);
+        assert_eq!(affected[0].0, 0);
+        assert!(affected[0].1.ends_with(" 3"), "{affected:?}");
+        assert_eq!(affected[1].0, 4);
+        assert!(
+            !affected[1]
+                .1
+                .contains(super::locale::tr("Dependent tasks waiting"))
+        );
         assert_eq!(m.running(), 0);
     }
     #[::core::prelude::v1::test]
@@ -1607,6 +1663,23 @@ mod model_confirmation_tests {
 #[cfg(all(test, feature = "window-test"))]
 #[allow(dead_code)]
 impl Control {
+    pub(super) fn fixture_home_interruption(&mut self, cx: &mut Context<Self>) {
+        let mut mission = Mission::team(&self.root, "fixture").unwrap();
+        mission.tasks[0].phase = Phase::Failed;
+        mission.tasks[0].attempts = 1;
+        mission.tasks[0].cost = Some(0.015);
+        mission.tasks[0].cost_partial = true;
+        for task in &mut mission.tasks[1..] {
+            task.phase = Phase::Blocked;
+        }
+        self.mission = Some(mission);
+        assert!(self.home_summary().unwrap().contains("≥ $0.015000"));
+        assert_eq!(self.interruptions().len(), 1);
+        assert!(self.interruptions()[0].1.ends_with(" 3"));
+        assert!(!self.busy());
+        cx.notify();
+    }
+
     #[cfg(unix)]
     pub(super) fn fixture_codex_limit(&mut self, cx: &mut Context<Self>) {
         self.select_role(0, cx);

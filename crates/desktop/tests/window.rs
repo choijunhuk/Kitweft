@@ -254,6 +254,7 @@ impl Notebook {
                         s.confirm_home(cx);
                         assert!(!s.providers.read(cx).busy() && s.pane==Pane::Files);
                         s.providers.update(cx,|p,cx|p.fixture_home_answer(cx));
+                        s.mission.update(cx,|m,cx|m.fixture_home_interruption(cx));
                     }).unwrap();
                     cx.background_executor().timer(std::time::Duration::from_millis(800)).await;
                     handle.update(cx,|s,w,_|{
