@@ -111,7 +111,7 @@ test('requires explicit release channel', () => {
 test('manual Mac preview links to the published asset and its release notes', () => {
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   const base='https://github.com/choijunhuk/Kitweft/releases/';
-  assert.ok(html.includes(base+'download/v0.1.0-dev.2/Kitweft-macos-universal-preview.zip'));
-  assert.ok(html.includes(base+'tag/v0.1.0-dev.2'));
+  assert.ok(html.includes(base+'download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip'));
+  assert.ok(html.includes(base+'tag/v0.1.0-dev.3'));
   assert.ok(html.includes('data-text="previewWarning"'));
 });

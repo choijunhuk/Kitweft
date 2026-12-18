@@ -6,9 +6,9 @@
 
 <p align="center">프로젝트, Git, 터미널과 AI 코딩 에이전트를 한곳에서 관리하는 Rust 데스크톱 앱</p>
 <p align="center">
-  <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.2/Kitweft-macos-universal-preview.zip"><img src="docs/brand/download-ko.svg" width="206" alt="Mac용 다운로드"></a>
+  <a href="https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip"><img src="docs/brand/download-ko.svg" width="206" alt="Mac용 다운로드"></a>
 </p>
-<p align="center"><a href="https://choijunhuk.github.io/Kitweft/?lang=ko">홈페이지</a> &nbsp; · &nbsp; <a href="https://choijunhuk.github.io/Kitweft/guide.html?lang=ko">가이드</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.2">릴리스 노트</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/discussions">토론</a></p>
+<p align="center"><a href="https://choijunhuk.github.io/Kitweft/?lang=ko">홈페이지</a> &nbsp; · &nbsp; <a href="https://choijunhuk.github.io/Kitweft/guide.html?lang=ko">가이드</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.3">릴리스 노트</a> &nbsp; · &nbsp; <a href="https://github.com/choijunhuk/Kitweft/discussions">토론</a></p>
 
 <p align="center">
   <a href="docs/site/assets/workspace-ko.gif"><img src="docs/site/assets/workspace-ko.png" width="100%" alt="Kitweft 분할 편집기와 Git 터미널"></a>
@@ -18,9 +18,9 @@
 
 ## 시작하기
 
-**v0.1.0-dev.2 · Apple Silicon Mac 한정 프리뷰**
+**v0.1.0-dev.3 · Apple Silicon Mac 한정 프리뷰**
 
-[ZIP 다운로드](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.2/Kitweft-macos-universal-preview.zip) · [SHA-256 확인](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.2/Kitweft-macos-universal-preview.zip.sha256) · [설치와 복구](docs/packaging.md#local-installation-and-recovery)
+[ZIP 다운로드](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip) · [SHA-256 확인](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.3/Kitweft-macos-universal-preview.zip.sha256) · [설치와 복구](docs/packaging.md#local-installation-and-recovery)
 
 Apple 공증이 없어 macOS에서 실행이 차단될 수 있습니다. 중요한 작업은 백업하고 테스트 프로젝트부터 열어 보세요. Intel Mac, Windows, Linux는 실기기 검증이 남아 있습니다.
 
