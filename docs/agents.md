@@ -1,6 +1,6 @@
 # AI connections and usage
 
-Choose a provider before sending a request. A configured CLI can use its own login, extensions and remote models. Sending a prompt can cost money. Never paste a secret into a prompt or a handoff.
+Choose a provider before sending a request. Home and AI providers remember your last available tool selection for this project on this device. The preference stores only the provider name. Reopening a project does not restore a draft, model choice or permission to send. A configured CLI can use its own login, extensions and remote models. Sending a prompt can cost money. Never paste a secret into a prompt or a handoff.
 
 | Connection | Scope | Usage source | Limits |
 |---|---|---|---|

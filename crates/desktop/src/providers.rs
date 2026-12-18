@@ -3,6 +3,7 @@ use gpui::{prelude::*, *};
 use kitweft_core::{
     adapters::{Provider, ResultData, Run, Usage},
     extensions::authoring::Brief,
+    layout::Program,
 };
 use std::{path::PathBuf, time::Duration};
 
@@ -38,6 +39,7 @@ pub struct Providers {
     root: PathBuf,
     provider: Provider,
     detected: Vec<Provider>,
+    saved_provider: Option<&'static str>,
     draft: Entity<TextInput>,
     model: Entity<TextInput>,
     saved_models: std::collections::HashMap<Provider, String>,
@@ -87,12 +89,19 @@ impl Providers {
             })
             .detach();
         }
+        let saved_provider = Program::Ai.load(&root).ok();
+        let provider = CHOICES
+            .iter()
+            .copied()
+            .find(|p| Some(p.label()) == saved_provider)
+            .unwrap_or(Provider::Claude);
         Self {
+            saved_provider,
             claude_quota: Default::default(),
             prepared_adapter: None,
             detected: Self::detect(&root),
             root,
-            provider: Provider::Claude,
+            provider,
             pending: None,
             note: None,
             draft,
@@ -207,7 +216,18 @@ impl Providers {
         self.model_revision = self.model_revision.wrapping_add(1);
         let saved = self.saved_models.remove(&next).unwrap_or_default();
         self.model.update(cx, |field, cx| field.set(saved, cx));
-        self.status = if next == Provider::Ollama {
+        self.saved_provider = match self.saved_provider {
+            Some(previous) if previous != next.label() && self.selectable(next) => Program::Ai
+                .select(&self.root, previous, next.label())
+                .ok()
+                .map(|_| next.label()),
+            saved => saved,
+        };
+        self.status = if self.saved_provider.is_none() {
+            super::locale::tr(
+                "Selection applies only to this window. Reopen the project to reload settings.",
+            )
+        } else if next == Provider::Ollama {
             super::locale::tr("Choose a local model before sending")
         } else if self.selectable(next) {
             super::locale::tr("Tool found. Sign-in was not checked.")
@@ -406,6 +426,10 @@ impl Providers {
         self.pending = None;
         self.status = super::locale::tr("Tool list refreshed. Sign-in was not checked.").into();
         cx.notify();
+    }
+
+    pub(super) fn selection_is_temporary(&self) -> bool {
+        self.saved_provider.is_none()
     }
 
     pub(super) fn local_choices(&self) -> (&[String], &str) {

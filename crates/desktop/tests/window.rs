@@ -204,6 +204,11 @@ impl Notebook {
                     handle.update(cx,|s,_,cx|{
                         s.providers.update(cx,|p,cx|p.switch(kitweft_core::adapters::Provider::Gemini,cx));
                         assert!(!s.providers.read(cx).reviewed(cx));
+                        let reopened=cx.new(|cx|providers::Providers::new(s.root.clone(),cx));
+                        assert_eq!(reopened.read(cx).destination(cx),(kitweft_core::adapters::Provider::Gemini,String::new()));
+                        assert!(!reopened.read(cx).has_draft(cx) && !reopened.read(cx).reviewed(cx));
+                        let other=cx.new(|cx|providers::Providers::new(s.root.join("another"),cx));
+                        assert_eq!(other.read(cx).destination(cx).0,kitweft_core::adapters::Provider::Claude);
                         s.confirm_home(cx);
                         assert!(!s.providers.read(cx).busy() && s.pane==Pane::Files);
                         s.review_home(cx);

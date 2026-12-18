@@ -1141,6 +1141,8 @@ impl Workspace {
                                 .map(|provider| panel.choice(provider)
                                     .on_click(cx.listener(move|s,_,_,cx|s.providers.update(cx,|p,cx|p.switch(provider,cx))))))
                         )
+                        .when(panel.selection_is_temporary() && !needs_model, |d| d.child(div().text_sm().text_color(rgb(MUTED))
+                            .child(locale::tr("Selection applies only to this window. Reopen the project to reload settings."))))
                         .when(needs_model, |d| {
                             let (models, status) = panel.local_choices();
                             d.child(div().flex().flex_wrap().items_center().gap_2()

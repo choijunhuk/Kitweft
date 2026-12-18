@@ -56,12 +56,21 @@ impl Explorer {
 /// Fixed choices only. A saved project preference cannot supply a command or arguments.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Program {
+    Ai,
     Editor,
     Shell,
 }
 impl Program {
     pub fn choices(self) -> &'static [&'static str] {
         match self {
+            Self::Ai => &[
+                "Claude Code",
+                "Gemini CLI",
+                "Antigravity",
+                "Ollama",
+                "OpenCode",
+                "Aider",
+            ],
             Self::Editor => &["VS Code", "VSCodium", "Cursor"],
             Self::Shell if cfg!(windows) => &["cmd", "PowerShell"],
             Self::Shell => &["sh", "bash", "zsh"],
@@ -69,6 +78,7 @@ impl Program {
     }
     fn key(self) -> &'static str {
         match self {
+            Self::Ai => "ai_provider",
             Self::Editor => "editor",
             Self::Shell if cfg!(windows) => "windows_shell",
             Self::Shell => "unix_shell",
@@ -188,6 +198,31 @@ mod tests {
         Program::Editor
             .write(&file, &root, "VS Code", "Cursor")
             .unwrap();
+        assert_eq!(Program::Ai.read(&legacy).unwrap(), "Claude Code");
+        Program::Ai
+            .write(&file, &root, "Claude Code", "Gemini CLI")
+            .unwrap();
+        assert!(
+            Program::Ai
+                .write(&file, &root, "Claude Code", "Ollama")
+                .is_err()
+        );
+        assert!(
+            Program::Ai
+                .write(&file, &root, "Gemini CLI", "agy --print")
+                .is_err()
+        );
+        assert!(
+            Program::Ai
+                .write(&file, &root.join("other"), "Gemini CLI", "Antigravity")
+                .is_err()
+        );
+        assert_eq!(
+            Program::Ai
+                .read(&crate::catalog::details(&file).unwrap())
+                .unwrap(),
+            "Gemini CLI"
+        );
         let foreign = if cfg!(windows) {
             json!({"unix_shell":"zsh"})
         } else {

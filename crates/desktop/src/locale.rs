@@ -548,6 +548,11 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "你想做什么？",
         ],
         "Not found" => ["찾을 수 없음", "見つかりません", "未找到"],
+        "Selection applies only to this window. Reopen the project to reload settings." => [
+            "이 창에만 적용했습니다. 프로젝트를 다시 열면 저장된 설정을 불러옵니다.",
+            "このウィンドウだけに適用しました。プロジェクトを開き直すと保存済みの設定に戻ります。",
+            "仅在当前窗口生效。重新打开项目可加载已保存的设置。",
+        ],
         "Refresh tools" => ["다시 찾기", "再検索", "重新查找"],
         "Tool found. Sign-in was not checked." => [
             "도구를 찾았습니다. 로그인 상태는 확인하지 않았습니다.",
