@@ -47,6 +47,35 @@ impl Focus {
     }
 }
 
+// Tasks can only depend on earlier roles. Walk once per failed role, not once per path.
+fn affected_tasks(mission: &Mission, index: usize) -> Vec<usize> {
+    let mut affected = vec![false; mission.tasks.len()];
+    affected[index] = true;
+    let mut tasks = Vec::new();
+    for (i, child) in mission.tasks.iter().enumerate().skip(index + 1) {
+        if matches!(child.phase, Phase::Waiting | Phase::Blocked)
+            && child.needs.iter().any(|&parent| affected[parent])
+        {
+            affected[i] = true;
+            tasks.push(i);
+        }
+    }
+    tasks
+}
+
+fn blocking_roles(mission: &Mission, index: usize) -> Vec<usize> {
+    mission
+        .tasks
+        .iter()
+        .enumerate()
+        .take(index)
+        .filter(|(i, task)| {
+            Focus::Retry.matches(task) && affected_tasks(mission, *i).contains(&index)
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
+
 fn interruptions(mission: &Mission) -> Vec<(usize, String)> {
     mission
         .tasks
@@ -54,14 +83,7 @@ fn interruptions(mission: &Mission) -> Vec<(usize, String)> {
         .enumerate()
         .filter(|(_, task)| Focus::Retry.matches(task))
         .map(|(index, task)| {
-            // Dependencies point only to earlier tasks, so one pass also finds indirect blockers.
-            let mut affected = vec![false; mission.tasks.len()];
-            affected[index] = true;
-            for (i, child) in mission.tasks.iter().enumerate().skip(index + 1) {
-                affected[i] = matches!(child.phase, Phase::Waiting | Phase::Blocked)
-                    && child.needs.iter().any(|&parent| affected[parent]);
-            }
-            let count = affected.into_iter().filter(|&hit| hit).count() - 1;
+            let count = affected_tasks(mission, index).len();
             let mut text = format!(
                 "#{} {} · {}",
                 index + 1,
@@ -950,8 +972,10 @@ impl Render for Control {
                 .items_center()
                 .child(div().flex_1().truncate().child(m.objective.clone()))
                 .child(format!(
-                    "{done}/{} complete  ·  {}/{} running",
+                    "{} {done}/{}  ·  {} {}/{}",
+                    locale::tr("Complete"),
                     m.tasks.len(),
+                    locale::tr("Running"),
                     m.running(),
                     kitweft_core::resources::limit(m.limit)
                 ))
@@ -1029,17 +1053,15 @@ impl Render for Control {
             .pr_3();
         for (stage, ids) in m.stages().into_iter().enumerate() {
             let parallel = if ids.len() > 1 {
-                format!(" · {} independent assignments", ids.len())
+                format!(" · {} {}", locale::tr("Independent tasks"), ids.len())
             } else {
                 String::new()
             };
-            nodes = nodes.child(
-                div()
-                    .py_2()
-                    .text_xs()
-                    .text_color(rgb(MUTED))
-                    .child(format!("Stage {}{parallel}", stage + 1)),
-            );
+            nodes = nodes.child(div().py_2().text_xs().text_color(rgb(MUTED)).child(format!(
+                "{} {}{parallel}",
+                locale::tr("Task stage"),
+                stage + 1
+            )));
             for i in ids {
                 let t = &m.tasks[i];
                 let deps = t
@@ -1096,7 +1118,7 @@ impl Render for Control {
                                 div()
                                     .text_xs()
                                     .text_color(rgb(MUTED))
-                                    .child(format!("From {deps}")),
+                                    .child(format!("{} · {deps}", locale::tr("Inputs"))),
                             )
                         })
                         .child(title)
@@ -1138,37 +1160,72 @@ impl Render for Control {
             .min_w_0()
             .overflow_y_scroll()
             .p_3();
-        if !t.needs.is_empty() && !self.custom {
-            let mut links = div()
-                .id("predecessors")
-                .flex()
-                .overflow_x_scroll()
-                .gap_2()
-                .items_center()
-                .child(locale::tr("Inputs"));
-            for &id in &t.needs {
-                let previous = &m.tasks[id];
-                let text = format!(
-                    "#{} {} · {}",
-                    id + 1,
-                    previous.role,
-                    locale::tr(previous.phase.label())
-                );
-                links = links.child(
-                    div()
-                        .id(("predecessor", id))
-                        .role(Role::Button)
-                        .tab_index(0)
-                        .focus_visible(super::keyboard_focus)
-                        .aria_label(text.clone())
-                        .cursor_pointer()
-                        .flex_none()
-                        .text_color(rgb(MINT))
-                        .child(text)
-                        .on_click(cx.listener(move |s, _, _, cx| s.select_role(id, cx))),
-                );
+        if !self.custom {
+            let mut groups = Vec::new();
+            if t.phase == Phase::Blocked {
+                let roots = blocking_roles(m, self.selected);
+                if !roots.is_empty() {
+                    groups.push(("Blocking tasks", roots));
+                }
+            } else if Focus::Retry.matches(t) {
+                let affected = affected_tasks(m, self.selected);
+                if !affected.is_empty() {
+                    groups.push(("Dependent tasks waiting", affected));
+                }
             }
-            detail = detail.child(links);
+            let direct = t
+                .needs
+                .iter()
+                .copied()
+                .filter(|i| !groups.iter().any(|(_, ids)| ids.contains(i)))
+                .collect::<Vec<_>>();
+            if !direct.is_empty() {
+                groups.push(("Inputs", direct));
+            }
+            for (kind, ids) in groups {
+                let mut links = div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .mb_2()
+                    .child(locale::tr(kind));
+                for id in ids {
+                    let task = &m.tasks[id];
+                    let text = format!(
+                        "#{} {} · {}",
+                        id + 1,
+                        task.role,
+                        locale::tr(task.phase.label())
+                    );
+                    let generation = self.generation;
+                    links = links.child(
+                        div()
+                            .id(("related-role", id))
+                            .role(Role::Button)
+                            .tab_index(0)
+                            .focus_visible(super::keyboard_focus)
+                            .aria_label(text.clone())
+                            .cursor_pointer()
+                            .rounded_md()
+                            .px_2()
+                            .py_1()
+                            .bg(rgb(0x202d38))
+                            .text_color(rgb(if Focus::Retry.matches(task) {
+                                0xffbc87
+                            } else {
+                                MINT
+                            }))
+                            .child(text)
+                            .on_click(cx.listener(move |s, _, _, cx| {
+                                if s.generation == generation {
+                                    s.select_role(id, cx);
+                                }
+                            })),
+                    );
+                }
+                detail = detail.child(links);
+            }
         }
         if self.custom {
             detail = detail
@@ -1223,7 +1280,8 @@ impl Render for Control {
             detail = detail
                 .child(div().text_lg().child(t.role.clone()))
                 .child(format!(
-                    "Model · {}",
+                    "{} · {}",
+                    locale::tr("Model"),
                     if t.profile.model.is_empty() {
                         if t.engine == Engine::Ollama {
                             locale::tr("Model required")
@@ -1234,16 +1292,22 @@ impl Render for Control {
                         &t.profile.model
                     }
                 ))
-                .child(format!(
-                    "{} · {} · Task memory · {}",
-                    t.profile.avatar,
-                    t.profile.expertise,
-                    if t.edit_target().is_some() {
-                        "Isolated edit"
-                    } else {
-                        "Read-only tools"
-                    }
-                ))
+                .child(
+                    [
+                        t.profile.avatar.as_str(),
+                        t.profile.expertise.as_str(),
+                        locale::tr("Task memory"),
+                        locale::tr(if t.edit_target().is_some() {
+                            "Isolated edit"
+                        } else {
+                            "Read-only tools"
+                        }),
+                    ]
+                    .into_iter()
+                    .filter(|part| !part.trim().is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · "),
+                )
                 .child(t.instruction.clone())
                 .when(!t.profile.skills.is_empty(), |row| {
                     row.child(format!("References · {}", t.profile.skills.join(", ")))
@@ -1614,6 +1678,25 @@ mod issue_tests {
 
 #[cfg(test)]
 mod model_confirmation_tests {
+    #[::core::prelude::v1::test]
+    fn blocker_navigation_deduplicates_diamonds_and_tracks_recovery() {
+        use super::{Mission, Phase, affected_tasks, blocking_roles};
+        let mut m = Mission::team(std::path::Path::new("."), "Review").unwrap();
+        m.tasks[0].phase = Phase::Failed;
+        for t in &mut m.tasks[1..] {
+            t.phase = Phase::Blocked;
+        }
+        assert_eq!(affected_tasks(&m, 0), [1, 2, 3]);
+        assert_eq!(blocking_roles(&m, 3), [0]);
+        m.tasks[0].phase = Phase::Complete;
+        m.tasks[1].phase = Phase::Failed;
+        m.tasks[2].phase = Phase::Cancelled;
+        assert_eq!(blocking_roles(&m, 3), [1, 2]);
+        m.tasks[1].phase = Phase::Complete;
+        m.tasks[2].phase = Phase::Running;
+        assert!(blocking_roles(&m, 3).is_empty());
+    }
+
     #[::core::prelude::v1::test]
     fn navigation_distinguishes_failure_from_blocked_descendants() {
         use super::{Engine, Focus, Mission, Phase};

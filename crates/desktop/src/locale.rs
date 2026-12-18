@@ -924,6 +924,12 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "進行中の Codex ターンを表示",
             "查看正在进行的 Codex 任务",
         ],
+        "Task stage" => ["단계", "段階", "阶段"],
+        "Independent tasks" => ["독립 작업", "独立タスク", "独立任务"],
+        "Task memory" => ["작업별 기억", "タスクメモリ", "任务记忆"],
+        "Isolated edit" => ["격리된 편집", "隔離編集", "隔离编辑"],
+        "Read-only tools" => ["읽기 전용 도구", "読み取り専用ツール", "只读工具"],
+        "Blocking tasks" => ["차단 원인", "ブロックの原因", "阻塞原因"],
         "Dependent tasks waiting" => [
             "대기 중인 후속 작업",
             "待機中の後続タスク",

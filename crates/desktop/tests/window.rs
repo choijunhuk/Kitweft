@@ -257,7 +257,17 @@ impl Notebook {
                         s.mission.update(cx,|m,cx|m.fixture_home_interruption(cx));
                     }).unwrap();
                     cx.background_executor().timer(std::time::Duration::from_millis(800)).await;
-                    handle.update(cx,|s,w,_|{
+                    handle.update(cx,|s,_,cx|{
+                        s.show_tool(Pane::Control,cx);
+                        assert!(s.pane == Pane::Control);
+                        s.mission.update(cx,|m,cx|m.select_role(3,cx));
+                    }).unwrap();
+                    cx.background_executor().timer(std::time::Duration::from_millis(700)).await;
+                    handle.update(cx,|s,w,cx|{
+                        s.mission.update(cx,|m,cx|m.select_role(0,cx));
+                        assert!(!s.mission.read(cx).busy());
+                        assert_eq!(s.mission.read(cx).interruptions().len(),1);
+                        assert_eq!(s.providers.read(cx).home_draft().read(cx).value(),"Changed");
                         std::fs::remove_dir_all(&s.root).unwrap();
                         println!("PASS home draft survives repeated review without sending");
                         w.remove_window();
