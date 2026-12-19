@@ -40,6 +40,7 @@ fn kind_code(kind: &Kind) -> i64 {
 fn begin(db: &Ledger, plan: &Plan, origin: Origin) -> io::Result<i64> {
     let operation = match plan.discovery {
         Discovery::Mcp => 3,
+        Discovery::Pixels => 5,
         Discovery::Capabilities => 2,
         Discovery::None if plan.inspect => 1,
         Discovery::None => 0,
@@ -183,6 +184,7 @@ pub(super) fn recent_in(db: &Ledger, root: &Path) -> io::Result<Vec<String>> {
                 2 => "capabilities",
                 3 => "MCP discovery",
                 4 => "file link",
+                5 => "PNG comparison",
                 _ => "unknown",
             };
             let status = match outcome {

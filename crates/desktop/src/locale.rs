@@ -1880,6 +1880,17 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "MCP 設定の確認をブロック",
             "MCP 检查已阻止",
         ],
+        "Compare two PNGs" => ["PNG 두 장 비교", "PNG 2 枚を比較", "比较两张 PNG"],
+        "Select exactly two PNGs in this project" => [
+            "현재 프로젝트 안에서 PNG 두 장을 선택하세요.",
+            "このプロジェクトの PNG を 2 枚選択してください。",
+            "请选择当前项目中的两张 PNG。",
+        ],
+        "Review both PNGs. Craft Anything will receive temporary copies." => [
+            "두 PNG를 확인하세요. Craft Anything에 임시 사본을 전달합니다.",
+            "PNG を確認してください。Craft Anything に一時コピーを渡します。",
+            "请确认两张 PNG。将向 Craft Anything 提供临时副本。",
+        ],
         "Choose executable" => ["실행 파일 선택", "実行ファイルを選択", "选择可执行文件"],
         "Optional arguments · one per line or a JSON array" => [
             "실행 옵션은 선택 사항입니다. 한 줄에 하나씩 또는 JSON 배열로 입력하세요.",

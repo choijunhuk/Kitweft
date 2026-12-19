@@ -117,6 +117,12 @@ Choose Craft Anything → Preview capabilities → Launch now. The app validates
 
 The smoke example `cargo build --locked -p kitweft-core --example craft_capabilities` builds a separate checker. Run the resulting executable in an empty directory with the reviewed absolute CLI path as its only argument. The checker refuses a different discovered executable. On macOS with a temporary home and network denied, version 0.3.0 reported 315 tools, 17 toolsets and 18 engine entries. The empty workspace remained empty. The test did not register agents or run individual tools.
 
+## Compare two screenshots with Craft Anything
+
+In **Extensions**, select **Craft Anything → Compare two PNGs**. Pick two different, same-sized PNG files under the current project (up to 16 MiB and 32 million pixels each). Review both paths, their SHA-256 values and the executable before choosing **Launch now**. Only select images you are willing to share with the installed CLI, including any embedded metadata.
+
+Kitweft rechecks the files and stages temporary copies. It runs `--clean-room web-pixels-compare` with zero tolerance and checks the reported source hashes. The result shows a changed pixel count and percentage. The temporary directory and a cleared environment limit accidental exposure, but the external program retains your OS privileges. The operation is not recorded for workflow replay.
+
 ## Connect an additional local MCP server
 
 In **Extensions**, select **Choose executable** and pick a trusted installed server. A blank display name is filled from the filename. You can also paste the absolute path. Leave arguments blank when none are needed. Enter one literal argument per line (for example, `--stdio`), without shell quoting. Spaces inside a line stay together. Blank lines and surrounding whitespace are ignored. Use a JSON string array such as `["--stdio"]` for exact whitespace, empty strings or arguments beginning with JSON punctuation. Choose **Check MCP settings** before registering. This static check does not start a process. It rejects workspace executables, recognized shell and package launchers, unsafe argument patterns, likely credentials, placeholders and world-writable executables on Unix. It cannot prove that a program is safe.

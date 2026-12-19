@@ -553,7 +553,51 @@ impl Extensions {
         cx.notify();
     }
 
+    fn pick_pngs(&mut self, index: usize, cx: &mut Context<Self>) {
+        if self.busy || self.capturing || self.selected != Some(index) {
+            return;
+        }
+        let choice = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: Some(super::locale::tr("Compare two PNGs").into()),
+        });
+        self.plan = None;
+        self.busy = true;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = choice.await;
+            let _ = this.update(cx, |s, cx| {
+                s.busy = false;
+                match result {
+                    Ok(Ok(Some(paths))) => match paths.try_into() {
+                        Ok(pair) => s.preview_check(index, false, Some(pair), cx),
+                        Err(_) => {
+                            s.message =
+                                super::locale::tr("Select exactly two PNGs in this project").into()
+                        }
+                    },
+                    Ok(Err(e)) => s.message = e.to_string(),
+                    _ => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn preview_discovery(&mut self, index: usize, mcp: bool, cx: &mut Context<Self>) {
+        self.preview_check(index, mcp, None, cx)
+    }
+
+    fn preview_check(
+        &mut self,
+        index: usize,
+        mcp: bool,
+        images: Option<[PathBuf; 2]>,
+        cx: &mut Context<Self>,
+    ) {
         if self.busy || self.selected != Some(index) {
             return;
         }
@@ -565,7 +609,9 @@ impl Extensions {
         self.busy = true;
         self.message = super::locale::tr("Checking executable…").into();
         let job = cx.background_executor().spawn(async move {
-            let result = if mcp {
+            let result = if let Some(paths) = images {
+                extensions::prepare_pixels(&root, &tool, paths)
+            } else if mcp {
                 extensions::prepare_mcp(&root, &tool)
             } else {
                 extensions::prepare_capabilities(&root, &tool)
@@ -582,9 +628,9 @@ impl Extensions {
                 } else {
                     match result {
                         Ok(plan) => {
-                            s.message =
-                                "Review local discovery. No tools will be called or recorded."
-                                    .into();
+                            s.message = if plan.is_pixel_comparison() {
+                                super::locale::tr("Review both PNGs. Craft Anything will receive temporary copies.").into()
+                            } else { "Review local discovery. No tools will be called or recorded.".into() };
                             s.plan = Some(plan);
                         }
                         Err(e) => s.message = e.to_string(),
@@ -1378,6 +1424,15 @@ impl Render for Extensions {
                                 .h(px(34.))
                                 .bg(rgb(0x17232b))
                                 .child(self.input.clone()),
+                        )
+                    },
+                )
+                .when(
+                    tool.kind == Kind::CraftAnything && !self.capturing,
+                    |page| {
+                        page.child(
+                            button("Compare two PNGs")
+                                .on_click(cx.listener(move |s, _, _, cx| s.pick_pngs(index, cx))),
                         )
                     },
                 )

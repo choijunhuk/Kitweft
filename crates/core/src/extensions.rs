@@ -6,6 +6,7 @@ mod docker;
 pub mod figma;
 pub mod market;
 mod mcp;
+mod pixels;
 mod rea;
 mod signature;
 mod unity;
@@ -86,11 +87,13 @@ pub fn saved_selection(tools: &[Tool], key: u64) -> Option<usize> {
 enum Discovery {
     None,
     Capabilities,
+    Pixels,
     Mcp,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Plan {
+    pixels: Option<pixels::Pair>,
     kind: Kind,
     executable_size: u64,
     executable_sha256: Option<String>,
@@ -116,6 +119,9 @@ pub enum Outcome {
 impl Plan {
     pub fn target_id(&self) -> i64 {
         crate::usage::project_id(&self.executable)
+    }
+    pub fn is_pixel_comparison(&self) -> bool {
+        self.pixels.is_some()
     }
     pub fn is_discovery(&self) -> bool {
         self.discovery != Discovery::None
@@ -747,6 +753,17 @@ pub fn check_mcp(workspace: &Path, program: &Path, args: &[String]) -> io::Resul
     Ok(resolved)
 }
 
+pub fn prepare_pixels(workspace: &Path, tool: &Tool, paths: [PathBuf; 2]) -> io::Result<Plan> {
+    if tool.kind != Kind::CraftAnything {
+        return Err(io::Error::other("Select Craft Anything"));
+    }
+    let mut plan = prepare_action(workspace, tool, "", Discovery::Pixels)?;
+    let pair = pixels::Pair::review(&plan.cwd, paths)?;
+    plan.summary.push_str(&format!("\n{}", pair.summary()));
+    plan.pixels = Some(pair);
+    Ok(plan)
+}
+
 pub fn prepare_mcp(workspace: &Path, tool: &Tool) -> io::Result<Plan> {
     if matches!(
         tool.kind,
@@ -850,6 +867,14 @@ fn prepare_action(
             }
             (vec![path.display().to_string()], false)
         }
+        Kind::CraftAnything if discovery == Discovery::Pixels => (
+            vec![
+                "--clean-room".into(),
+                "web-pixels-compare".into(),
+                "--json".into(),
+            ],
+            true,
+        ),
         Kind::CraftAnything if discovery == Discovery::Mcp => {
             (vec!["--clean-room".into(), "mcp".into()], true)
         }
@@ -903,7 +928,7 @@ fn prepare_action(
             arguments.join("\n")
         )
     };
-    let executable_sha256 = (discovery == Discovery::Mcp)
+    let executable_sha256 = matches!(discovery, Discovery::Mcp | Discovery::Pixels)
         .then(|| crate::updates::digest(&program))
         .transpose()?;
     if let Kind::ProjectMcp(_, Some(registered)) | Kind::ManualMcp(_, Some(registered)) = &tool.kind
@@ -920,6 +945,7 @@ fn prepare_action(
     };
     let metadata = program.metadata()?;
     Ok(Plan {
+        pixels: None,
         executable_sha256,
         rea_entry,
         discovery,
@@ -1029,7 +1055,12 @@ fn revalidate(plan: &Plan, file: &Path, input: &str) -> io::Result<()> {
         .iter()
         .find(|tool| tool.name == plan.name && tool.kind == plan.kind)
         .ok_or_else(|| io::Error::other("Tool registration changed. Refresh and preview again."))?;
-    if &prepare_action(&plan.cwd, tool, input, plan.discovery)? != plan {
+    let current = if let Some(pair) = &plan.pixels {
+        prepare_pixels(&plan.cwd, tool, pair.paths.clone())?
+    } else {
+        prepare_action(&plan.cwd, tool, input, plan.discovery)?
+    };
+    if &current != plan {
         return Err(io::Error::other(
             "Executable or arguments changed. Preview again.",
         ));
@@ -1068,7 +1099,10 @@ fn launch(plan: Plan) -> io::Result<Outcome> {
         .args(&plan.arguments)
         .current_dir(&plan.cwd)
         .stdin(Stdio::null());
-    if plan.discovery == Discovery::Mcp || matches!(plan.kind, Kind::Docker | Kind::Compose) {
+    if plan.pixels.is_some()
+        || plan.discovery == Discovery::Mcp
+        || matches!(plan.kind, Kind::Docker | Kind::Compose)
+    {
         let temp = std::env::temp_dir().canonicalize()?;
         if temp.starts_with(&plan.cwd) {
             return Err(io::Error::other(
@@ -1102,6 +1136,13 @@ fn launch(plan: Plan) -> io::Result<Outcome> {
             command
                 .env("SystemRoot", &system)
                 .env("PATH", Path::new(&system).join("System32"));
+        }
+        if let Some(pair) = &plan.pixels {
+            let result = pair
+                .stage(&session, &mut command)
+                .and_then(|()| run_command(command, plan));
+            fs::remove_dir_all(&session)?;
+            return result;
         }
         let result = if plan.discovery == Discovery::Mcp {
             mcp::inspect(command)
@@ -1162,6 +1203,12 @@ fn run_command(mut command: Command, plan: Plan) -> io::Result<Outcome> {
                 &output,
             )
             .map(Outcome::Report);
+        }
+        if let Some(pair) = &plan.pixels {
+            if !status.success() {
+                return Err(io::Error::other("Craft Anything comparison failed"));
+            }
+            return pair.report(&output).map(Outcome::Report);
         }
         if plan.discovery == Discovery::Capabilities {
             if !status.success() {
