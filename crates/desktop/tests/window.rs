@@ -2054,7 +2054,7 @@ impl Notebook {
     }
 }
 
-fn check_home_windows() {
+fn check_workspace_windows() {
     use std::{env, fs, process::Command};
     let exe = env::current_exe().unwrap();
     for (scenario, marker) in [
@@ -2065,6 +2065,14 @@ fn check_home_windows() {
         (
             "KITWEFT_TEST_PROJECT_WINDOW_ONLY",
             "PASS independent project window preserves unsent draft without sharing it",
+        ),
+        (
+            "KITWEFT_TEST_MODEL_ONLY",
+            "PASS model picker, draft protection, no generation",
+        ),
+        (
+            "KITWEFT_TEST_MCP_IMPORT_ONLY",
+            "PASS manual and project MCP digest preview, stale tool rejection, legacy pin upgrade and project file preservation",
         ),
     ] {
         let home = env::temp_dir().join(format!("kw-home-{}-{scenario}", std::process::id()));
@@ -2100,8 +2108,11 @@ fn check_home_windows() {
 }
 
 fn main() {
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--home-checks")) {
-        check_home_windows();
+    if matches!(
+        std::env::args().nth(1).as_deref(),
+        Some("--home-checks" | "--workspace-checks")
+    ) {
+        check_workspace_windows();
         return;
     }
     #[cfg(target_os = "macos")]

@@ -16,6 +16,8 @@ Run `cargo xtask package` on the target OS. Supply an optional output directory 
 
 For public archives, remap local Rust source paths and inspect the final binaries before upload. For example, in a Unix checkout with no spaces in the paths, use `RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$PWD=/src/kitweft" CARGO_PROFILE_RELEASE_STRIP=symbols cargo xtask package`. A successful checksum check does not establish developer identity.
 
+With a display available, run `cargo test --locked -p kitweft-desktop --features window-test --test window -- --workspace-checks` to reproduce the native UI checks. Linux CI uses `xvfb-run -a`. Each child has a separate temporary home. These checks cover Home draft review, project window isolation, model selection without generation, and MCP registration, digest review and cancellation without launching a server.
+
 Workflow artifacts are internal previews. A green CI result proves build and automated checks on that runner. Each runner tests installation and rollback. Windows and Linux runners also launch the installed binary in a temporary workspace. Windows checks the process window and responsiveness. Linux checks window visibility on an isolated Xvfb display. Physical device support, keyboard input, accessibility and signing remain separate checks.
 
 ## Public download gate
