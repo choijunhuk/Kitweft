@@ -30,6 +30,7 @@ fn kind_code(kind: &Kind) -> i64 {
         Kind::Rea => 5,
         Kind::Custom(_) => 6,
         Kind::ProjectMcp(..) => 7,
+        Kind::ManualMcp(..) => 12,
         Kind::Unity => 8,
         Kind::Docker => 9,
         Kind::Compose => 10,
@@ -173,6 +174,7 @@ pub(super) fn recent_in(db: &Ledger, root: &Path) -> io::Result<Vec<String>> {
                 9 => "Docker CLI",
                 10 => "Docker Compose",
                 11 => "Figma",
+                12 => "Manual MCP",
                 _ => "Unknown",
             };
             let action = match operation {

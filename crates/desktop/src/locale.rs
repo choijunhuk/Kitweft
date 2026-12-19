@@ -1985,6 +1985,16 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "ローカル設定のみ確認しました。サーバーは起動していません。",
             "仅检查了本地设置。未启动服务器。",
         ],
+        "Register as general tool" => [
+            "일반 실행 도구로 등록",
+            "通常のツールとして登録",
+            "注册为普通工具",
+        ],
+        "Local MCP · discovery only · digest checked on preview" => [
+            "로컬 MCP · 목록 조회 전용 · 검토 시 해시 확인",
+            "ローカル MCP · 一覧取得のみ · ハッシュ確認あり",
+            "本地 MCP · 仅发现工具 · 预览时检查哈希",
+        ],
         "Review MCP registration" => ["MCP 등록 검토", "MCP 登録を確認", "检查 MCP 注册"],
         "Confirm MCP registration" => ["MCP 등록 확정", "MCP 登録を確定", "确认 MCP 注册"],
         "Review the executable and arguments before registering. Nothing will run." => [

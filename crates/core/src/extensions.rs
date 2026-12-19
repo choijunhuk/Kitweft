@@ -33,6 +33,7 @@ pub enum Kind {
     Rea,
     Custom(Vec<String>),
     ProjectMcp(Vec<String>, Option<String>),
+    ManualMcp(Vec<String>, Option<String>),
     Unity,
     Docker,
     Compose,
@@ -565,7 +566,7 @@ fn register_tool(
     name: &str,
     program: &Path,
     args: &[String],
-    project_digest: Option<&str>,
+    pin: Option<(&str, &str)>,
 ) -> io::Result<()> {
     reject_credentials(args)?;
     let name = name.trim();
@@ -588,7 +589,7 @@ fn register_tool(
     let mut data = config_value(&previous)?;
     let tools = tools_in(&data)?;
     if tools.iter().any(|(existing, _, _)| {
-        existing == name || (project_digest.is_some() && existing.eq_ignore_ascii_case(name))
+        existing == name || (pin.is_some() && existing.eq_ignore_ascii_case(name))
     }) || tools.len() == MAX_TOOLS
     {
         return Err(io::Error::new(
@@ -597,9 +598,9 @@ fn register_tool(
         ));
     }
     let mut entry = json!({"name":name,"executable":program,"arguments":args});
-    if let Some(hash) = project_digest {
+    if let Some((source, hash)) = pin {
         entry["executableSha256"] = json!(hash);
-        entry["source"] = json!("project-mcp");
+        entry["source"] = json!(source);
         entry["unsigned"] = json!(true);
     }
     data["tools"].as_array_mut().unwrap().push(entry);
@@ -631,15 +632,16 @@ pub fn discover(workspace: &Path, file: &Path) -> io::Result<Vec<Tool>> {
         tools.push(Tool {
             name,
             executable: executable(&program, &workspace).ok(),
-            kind: if data["tools"][index]["source"] == "project-mcp" {
-                Kind::ProjectMcp(
-                    arguments,
-                    data["tools"][index]
-                        .get("executableSha256")
-                        .map(|v| v.as_str().unwrap_or_default().to_owned()),
-                )
-            } else {
-                Kind::Custom(arguments)
+            kind: {
+                let entry = &data["tools"][index];
+                let digest = entry
+                    .get("executableSha256")
+                    .map(|v| v.as_str().unwrap_or_default().to_owned());
+                match entry["source"].as_str() {
+                    Some("project-mcp") => Kind::ProjectMcp(arguments, digest),
+                    Some("manual-mcp") => Kind::ManualMcp(arguments, digest),
+                    _ => Kind::Custom(arguments),
+                }
             },
         });
     }
@@ -721,7 +723,10 @@ pub fn check_mcp(workspace: &Path, program: &Path, args: &[String]) -> io::Resul
 }
 
 pub fn prepare_mcp(workspace: &Path, tool: &Tool) -> io::Result<Plan> {
-    if matches!(tool.kind, Kind::ProjectMcp(_, None)) {
+    if matches!(
+        tool.kind,
+        Kind::ProjectMcp(_, None) | Kind::ManualMcp(_, None)
+    ) {
         return Err(io::Error::other("Review MCP digest before discovery"));
     }
     prepare_action(workspace, tool, "", Discovery::Mcp)
@@ -736,8 +741,10 @@ fn prepare_action(
         if discovery != Discovery::Mcp {
             return Err(io::Error::other("REA supports MCP discovery only"));
         }
-    } else if let (Discovery::Mcp, Kind::Custom(args) | Kind::ProjectMcp(args, _)) =
-        (discovery, &tool.kind)
+    } else if let (
+        Discovery::Mcp,
+        Kind::Custom(args) | Kind::ProjectMcp(args, _) | Kind::ManualMcp(args, _),
+    ) = (discovery, &tool.kind)
     {
         check_mcp(
             workspace,
@@ -825,11 +832,10 @@ fn prepare_action(
             (vec!["--clean-room".into(), "capabilities".into()], true)
         }
         Kind::CraftAnything => (vec!["doctor".into()], true),
-        Kind::ProjectMcp(..) if discovery != Discovery::Mcp => {
-            return Err(io::Error::other(
-                "Project registrations support MCP discovery only",
-            ));
+        Kind::ProjectMcp(..) | Kind::ManualMcp(..) if discovery != Discovery::Mcp => {
+            return Err(io::Error::other("MCP registrations support discovery only"));
         }
+        Kind::ManualMcp(args, _) => (args.clone(), true),
         Kind::ProjectMcp(args, _) => {
             audit::check_direct(&program, args)?;
             (args.clone(), true)
@@ -875,7 +881,7 @@ fn prepare_action(
     let executable_sha256 = (discovery == Discovery::Mcp)
         .then(|| crate::updates::digest(&program))
         .transpose()?;
-    if let Kind::ProjectMcp(_, Some(registered)) = &tool.kind
+    if let Kind::ProjectMcp(_, Some(registered)) | Kind::ManualMcp(_, Some(registered)) = &tool.kind
         && executable_sha256.as_ref() != Some(registered)
     {
         return Err(io::Error::other(
@@ -1294,6 +1300,54 @@ cat catalog.json
         assert!(preview_import(&root.join("custom.json"), &settings, &root).is_err());
         fs::remove_dir_all(root).unwrap();
     }
+    #[cfg(unix)]
+    #[test]
+    fn manual_mcp_rechecks_before_registration_and_before_discovery() {
+        use std::os::unix::fs::PermissionsExt;
+        let (base, settings, _) = fixture();
+        let root = base.join("project");
+        fs::create_dir(&root).unwrap();
+        let program = base.join("local-server");
+        fs::write(&program, "#!/bin/sh\nexit 1\n").unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o700)).unwrap();
+        let review = || {
+            audit::review_manual(
+                &root,
+                &settings,
+                "Local",
+                &program,
+                &["--stdio".into(), "folder with spaces".into()],
+            )
+            .unwrap()
+        };
+        let load = || {
+            discover(&root, &settings)
+                .unwrap()
+                .into_iter()
+                .find(|t| t.name == "Local")
+                .unwrap()
+        };
+        let first = review();
+        assert!(first.description().contains("SHA-256"));
+        fs::write(&program, "#!/bin/sh\nexit 2\n").unwrap();
+        assert!(audit::register_reviewed(&root, &settings, first).is_err());
+        audit::register_reviewed(&root, &settings, review()).unwrap();
+        assert!(matches!(load().kind, Kind::ManualMcp(_, Some(_))));
+        assert!(prepare(&root, &load(), "").is_err());
+        let old = prepare_mcp(&root, &load()).unwrap();
+        assert_eq!(old.arguments, ["--stdio", "folder with spaces"]);
+        fs::write(&program, "#!/bin/sh\nexit 3\n").unwrap();
+        assert!(prepare_mcp(&root, &load()).is_err());
+        let update = audit::review_digest(&root, &settings, "Local").unwrap();
+        assert!(update.is_update());
+        audit::register_reviewed(&root, &settings, update).unwrap();
+        assert_ne!(
+            prepare_mcp(&root, &load()).unwrap().executable_sha256,
+            old.executable_sha256
+        );
+        fs::remove_dir_all(base).unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn project_mcp_pin_survives_reload_and_does_not_follow_an_update() {

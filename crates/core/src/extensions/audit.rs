@@ -226,6 +226,36 @@ pub fn review_registration(root: &Path, settings: &Path, name: &str) -> io::Resu
     })
 }
 
+/// Preview a user-entered server without executing it or reading project declarations.
+pub fn review_manual(
+    root: &Path,
+    settings: &Path,
+    name: &str,
+    declared: &Path,
+    args: &[String],
+) -> io::Result<Registration> {
+    let name = name.trim();
+    if !valid_name(name)
+        || reserved(name)
+        || read_config(settings)?
+            .iter()
+            .any(|(existing, _, _)| existing.eq_ignore_ascii_case(name))
+    {
+        return Err(io::Error::other("Choose a unique MCP server name"));
+    }
+    let tool = Tool {
+        name: name.into(),
+        executable: Some(check_mcp(root, declared, args)?),
+        kind: Kind::ManualMcp(args.to_vec(), None),
+    };
+    Ok(Registration {
+        declared: declared.to_owned(),
+        settings: settings.to_owned(),
+        plan: prepare_action(root, &tool, "", Discovery::Mcp)?,
+        update: None,
+    })
+}
+
 /// Review only the executable at the existing registered path. Never import a replacement command.
 pub fn review_digest(root: &Path, settings: &Path, name: &str) -> io::Result<Registration> {
     let bytes = config_bytes(settings)?;
@@ -236,7 +266,8 @@ pub fn review_digest(root: &Path, settings: &Path, name: &str) -> io::Result<Reg
         .find(|(_, row)| row.0 == name)
         .ok_or_else(|| io::Error::other("MCP registration missing"))?;
     let entry = &data["tools"][index];
-    if entry["source"] != "project-mcp" || declared.canonicalize()? != declared {
+    let manual = entry["source"] == "manual-mcp";
+    if (!manual && entry["source"] != "project-mcp") || declared.canonicalize()? != declared {
         return Err(io::Error::other(
             "Review the original project declaration again",
         ));
@@ -256,7 +287,11 @@ pub fn review_digest(root: &Path, settings: &Path, name: &str) -> io::Result<Reg
     let tool = Tool {
         name: name.into(),
         executable: Some(declared.clone()),
-        kind: Kind::ProjectMcp(args, None),
+        kind: if manual {
+            Kind::ManualMcp(args, None)
+        } else {
+            Kind::ProjectMcp(args, None)
+        },
     };
     let plan = prepare_action(root, &tool, "", Discovery::Mcp)?;
     if old == plan.executable_sha256 {
@@ -277,8 +312,17 @@ pub fn review_digest(root: &Path, settings: &Path, name: &str) -> io::Result<Reg
 }
 
 pub fn register_reviewed(root: &Path, settings: &Path, review: Registration) -> io::Result<()> {
+    let manual = matches!(review.plan.kind, Kind::ManualMcp(..));
     let current = if review.is_update() {
         review_digest(root, settings, review.name())?
+    } else if manual {
+        review_manual(
+            root,
+            settings,
+            review.name(),
+            &review.declared,
+            &review.plan.arguments,
+        )?
     } else {
         review_registration(root, settings, review.name())?
     };
@@ -304,7 +348,7 @@ pub fn register_reviewed(root: &Path, settings: &Path, review: Registration) -> 
         review.name(),
         &review.plan.executable,
         &review.plan.arguments,
-        Some(hash),
+        Some((if manual { "manual-mcp" } else { "project-mcp" }, hash)),
     )
 }
 

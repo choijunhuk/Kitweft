@@ -247,6 +247,46 @@ impl Extensions {
     }
 
     fn review_server(&mut self, name: String, update: bool, cx: &mut Context<Self>) {
+        self.start_registration(
+            move |root, settings| {
+                if update {
+                    extensions::audit::review_digest(root, settings, &name)
+                } else {
+                    extensions::audit::review_registration(root, settings, &name)
+                }
+            },
+            cx,
+        );
+    }
+
+    fn review_manual_server(&mut self, cx: &mut Context<Self>) {
+        if [&self.name, &self.program, &self.arguments]
+            .iter()
+            .any(|field| field.read(cx).is_composing())
+        {
+            return;
+        }
+        let name = self.name.read(cx).value().to_owned();
+        let program = PathBuf::from(self.program.read(cx).value());
+        let args = literal_arguments(self.arguments.read(cx).value());
+        self.start_registration(
+            move |root, settings| {
+                extensions::audit::review_manual(root, settings, &name, &program, &args?)
+            },
+            cx,
+        );
+    }
+
+    fn start_registration(
+        &mut self,
+        review: impl FnOnce(
+            &std::path::Path,
+            &std::path::Path,
+        ) -> std::io::Result<extensions::audit::Registration>
+        + Send
+        + 'static,
+        cx: &mut Context<Self>,
+    ) {
         if self.busy || self.capturing || self.plan.is_some() || self.import_plan.is_some() {
             self.message = "Finish the active preview or recording first.".into();
             cx.notify();
@@ -258,13 +298,9 @@ impl Extensions {
         let root = self.root.clone();
         self.registration = None;
         self.busy = true;
-        let job = cx.background_executor().spawn(async move {
-            if update {
-                extensions::audit::review_digest(&root, &settings, &name)
-            } else {
-                extensions::audit::review_registration(&root, &settings, &name)
-            }
-        });
+        let job = cx
+            .background_executor()
+            .spawn(async move { review(&root, &settings) });
         cx.spawn(async move |this,cx|{
             let result=job.await;
             let _=this.update(cx,|s,cx|{
@@ -285,6 +321,7 @@ impl Extensions {
         let (Some(settings), Some(plan)) = (self.settings.clone(), self.registration.take()) else {
             return;
         };
+        let name = plan.name().to_owned();
         let root = self.root.clone();
         self.busy = true;
         let job = cx
@@ -297,6 +334,9 @@ impl Extensions {
                 match result {
                     Ok(()) => {
                         s.refresh(cx);
+                        if let Some(index) = s.tools.iter().position(|t| t.name == name) {
+                            s.choose(index, cx);
+                        }
                         s.message = super::locale::tr(
                             "Registered locally. Review MCP discovery separately.",
                         )
@@ -400,8 +440,10 @@ impl Extensions {
         {
             return Err("Finish the current tool review or recording first.".into());
         }
-        if matches!(kind, Kind::Custom(_) | Kind::ProjectMcp(..))
-            || !self.input.read(cx).value().is_empty()
+        if matches!(
+            kind,
+            Kind::Custom(_) | Kind::ProjectMcp(..) | Kind::ManualMcp(..)
+        ) || !self.input.read(cx).value().is_empty()
         {
             return Err("Clear the tool input before reviewing a recorded action.".into());
         }
@@ -773,7 +815,10 @@ impl Extensions {
         let Some(tool) = self.tools.get(index) else {
             return;
         };
-        if !matches!(tool.kind, Kind::Custom(_) | Kind::ProjectMcp(..)) {
+        if !matches!(
+            tool.kind,
+            Kind::Custom(_) | Kind::ProjectMcp(..) | Kind::ManualMcp(..)
+        ) {
             return;
         }
         let Some(settings) = self.settings.as_ref() else {
@@ -1307,9 +1352,12 @@ impl Render for Extensions {
                 }
                 Kind::Blender => super::locale::tr("Relative .blend file"),
                 Kind::Custom(_) => super::locale::tr("Input for {input}"),
-                Kind::ProjectMcp(_, None) => super::locale::tr(
+                Kind::ProjectMcp(_, None) | Kind::ManualMcp(_, None) => super::locale::tr(
                     "Legacy MCP registration · review the digest before discovery",
                 ),
+                Kind::ManualMcp(_, Some(_)) => {
+                    super::locale::tr("Local MCP · discovery only · digest checked on preview")
+                }
                 Kind::ProjectMcp(_, Some(_)) => {
                     super::locale::tr("Project MCP · unsigned · digest checked on preview")
                 }
@@ -1334,7 +1382,10 @@ impl Render for Extensions {
                     },
                 )
                 .when(
-                    !matches!(tool.kind, Kind::Rea | Kind::ProjectMcp(..)),
+                    !matches!(
+                        tool.kind,
+                        Kind::Rea | Kind::ProjectMcp(..) | Kind::ManualMcp(..)
+                    ),
                     |page| {
                         page.child(
                             button("Preview action")
@@ -1351,6 +1402,7 @@ impl Render for Extensions {
                             | Kind::Rea
                             | Kind::Custom(_)
                             | Kind::ProjectMcp(_, Some(_))
+                            | Kind::ManualMcp(_, Some(_))
                     ),
                     |page| {
                         let mut row = div().flex().flex_wrap().gap_2();
@@ -1374,14 +1426,20 @@ impl Render for Extensions {
                         page.child(row)
                     },
                 )
-                .when(matches!(tool.kind, Kind::ProjectMcp(..)), |page| {
-                    let name = tool.name.clone();
-                    page.child(button("Review MCP digest").on_click(
-                        cx.listener(move |s, _, _, cx| s.review_server(name.clone(), true, cx)),
-                    ))
-                })
                 .when(
-                    matches!(tool.kind, Kind::Custom(_) | Kind::ProjectMcp(..)),
+                    matches!(tool.kind, Kind::ProjectMcp(..) | Kind::ManualMcp(..)),
+                    |page| {
+                        let name = tool.name.clone();
+                        page.child(button("Review MCP digest").on_click(
+                            cx.listener(move |s, _, _, cx| s.review_server(name.clone(), true, cx)),
+                        ))
+                    },
+                )
+                .when(
+                    matches!(
+                        tool.kind,
+                        Kind::Custom(_) | Kind::ProjectMcp(..) | Kind::ManualMcp(..)
+                    ),
                     |page| {
                         page.child(
                             button("Remove registration")
@@ -1469,7 +1527,8 @@ impl Render for Extensions {
         )
         .child(div().text_color(rgb(MUTED)).child(super::locale::tr("Local stdio MCP · check before registration, then select the server and preview discovery. Servers run with your OS permissions.")))
         .child(button("Check MCP settings").on_click(cx.listener(|panel,_,_,cx|panel.inspect_mcp(cx))))
-        .child(button("Register").on_click(cx.listener(|panel, _, _, cx| panel.register(cx))))
+        .child(button("Review MCP registration").on_click(cx.listener(|panel,_,_,cx|panel.review_manual_server(cx))))
+        .child(button("Register as general tool").on_click(cx.listener(|panel, _, _, cx| panel.register(cx))))
         .child(self.adapter_authoring(cx))
         .child(
             div()
@@ -1926,6 +1985,25 @@ impl Extensions {
                     matches!(&tool.kind,Kind::Custom(args) if args==&["--stdio","folder with spaces"])
                 );
                 assert!(self.plan.is_none() && !self.busy);
+                self.name
+                    .update(cx, |input, cx| input.set("Pinned example".into(), cx));
+                self.review_manual_server(cx);
+            }
+            11 => {
+                let review = self.registration.as_ref().expect("manual review missing");
+                assert_eq!(review.name(), "Pinned example");
+                assert!(review.description().contains("SHA-256"));
+                assert!(!self.tools.iter().any(|t| t.name == "Pinned example"));
+                self.confirm_server(cx);
+            }
+            12 => {
+                let tool = &self.tools[self.selected.expect("manual server selected")];
+                assert_eq!(tool.name, "Pinned example");
+                assert!(
+                    matches!(&tool.kind,Kind::ManualMcp(args,Some(pin)) if pin.len()==64 && args==&["--stdio","folder with spaces"])
+                );
+                assert!(self.plan.is_none() && self.registration.is_none());
+                assert!(extensions::prepare(&self.root, tool, "").is_err());
             }
             _ => {
                 assert!(

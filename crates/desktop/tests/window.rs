@@ -1514,7 +1514,7 @@ impl Notebook {
                     let text=serde_json::json!({"mcpServers":{"Example":{"command":program,"args":["--stdio"]},"Private":{"command":program,"headers":{"Authorization":"fixture-private"}}}}).to_string();
                     std::fs::write(&config,&text).unwrap();
                     handle.update(cx,|s,_,cx|s.show_tool(Pane::Extensions,cx)).unwrap();
-                    for step in 0..11{
+                    for step in 0..13{
                         handle.update(cx,|s,_,cx|s.extensions.update(cx,|panel,cx|panel.test_registration_step(step,cx))).unwrap();
                         let until=std::time::Instant::now()+std::time::Duration::from_secs(5);
                         while handle.update(cx,|s,_,cx|s.extensions.read(cx).busy()).unwrap(){
@@ -1528,7 +1528,7 @@ impl Notebook {
                         let saved=std::fs::read_to_string(s.root.join("fixture-settings.json")).unwrap();
                         assert!(saved.contains("Example") && !saved.contains("fixture-private"));
                         std::fs::remove_dir_all(&s.root).unwrap();
-                        println!("PASS MCP digest preview, stale tool rejection, legacy pin upgrade and project file preservation");
+                        println!("PASS manual and project MCP digest preview, stale tool rejection, legacy pin upgrade and project file preservation");
                         w.remove_window();
                     }).unwrap();
                     return;
