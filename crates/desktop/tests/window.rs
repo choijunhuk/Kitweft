@@ -184,7 +184,7 @@ impl Notebook {
                     assert_eq!(home,std::env::temp_dir().canonicalize().unwrap());
                     assert!(!home.join("KitweftPreview").exists());
                     handle.update(cx,|s,_,cx|s.show_tool(Pane::Updates,cx)).unwrap();
-                    for step in 0..10 {
+                    for step in 0..11 {
                         handle.update(cx,|s,_,cx|s.updates.update(cx,|p,cx|p.fixture_package(step,&home,&archive,cx))).unwrap();
                         let deadline=std::time::Instant::now()+std::time::Duration::from_secs(40);
                         while handle.update(cx,|s,_,cx|s.updates.read(cx).busy()).unwrap() {

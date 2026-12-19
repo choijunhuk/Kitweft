@@ -275,6 +275,105 @@ fn saved_id(id: &str) -> bool {
         .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SavedCopy {
+    path: PathBuf,
+    pub saved_utc: String,
+    pub archive_sha256: String,
+    receipt: Vec<u8>,
+}
+
+impl SavedCopy {
+    pub fn review(&self, prefix: &Path) -> io::Result<LocalReview> {
+        let plan = LocalReview::rollback(prefix, &self.path)?;
+        require(
+            read_receipt(&self.path)? == self.receipt,
+            "Saved copy changed. Refresh the list.",
+        )?;
+        Ok(plan)
+    }
+}
+
+fn read_receipt(dir: &Path) -> io::Result<Vec<u8>> {
+    let receipt = dir.join("receipt.json");
+    let meta = receipt.symlink_metadata()?;
+    require(
+        meta.is_file() && meta.len() < 4096,
+        "Invalid installation receipt",
+    )?;
+    let mut bytes = Vec::new();
+    fs::File::open(receipt)?
+        .take(4096)
+        .read_to_end(&mut bytes)?;
+    require(bytes.len() < 4096, "Oversized receipt")?;
+    Ok(bytes)
+}
+
+fn archive_hash(receipt: &[u8]) -> io::Result<String> {
+    let value: Value = serde_json::from_slice(receipt)?;
+    require(value["package"] == expected_name()?, "Unexpected package")?;
+    value["sha256"]
+        .as_str()
+        .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map(str::to_owned)
+        .ok_or_else(|| io::Error::other("Invalid archive digest"))
+}
+
+/// Only list candidate copies. Full executable verification happens on review and activation.
+pub fn saved_copies(prefix: &Path) -> io::Result<Vec<SavedCopy>> {
+    if !prefix.try_exists()? {
+        return Ok(Vec::new());
+    }
+    folder(prefix)?;
+    let db = crate::usage::Ledger::open_database(Path::new(":memory:"))?;
+    let mut copies = Vec::new();
+    for entry in fs::read_dir(prefix)? {
+        let item = entry?;
+        let name = item.file_name();
+        let Some(id) = name.to_str().filter(|n| saved_id(n)) else {
+            continue;
+        };
+        if !item.file_type()?.is_dir() {
+            continue;
+        }
+        let nanos = u128::from_str_radix(&id[6..], 16).map_err(io::Error::other)?;
+        let Ok(seconds) = i64::try_from(nanos / 1_000_000_000) else {
+            continue;
+        };
+        let Ok(receipt) = read_receipt(&item.path()) else {
+            continue;
+        };
+        let Ok(archive_sha256) = archive_hash(&receipt) else {
+            continue;
+        };
+        let stamp = db.query(
+            "SELECT strftime('%Y%m%d',?1,'unixepoch'),strftime('%H%M%S',?1,'unixepoch')",
+            &[seconds],
+        )?;
+        let [date, time] = stamp[..] else { continue };
+        if date == 0 {
+            continue;
+        }
+        let saved_utc = format!(
+            "{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC",
+            date / 10000,
+            date / 100 % 100,
+            date % 100,
+            time / 10000,
+            time / 100 % 100,
+            time % 100
+        );
+        copies.push(SavedCopy {
+            path: item.path(),
+            receipt,
+            saved_utc,
+            archive_sha256,
+        });
+    }
+    copies.sort_unstable_by(|a, b| b.path.cmp(&a.path));
+    Ok(copies)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct LocalReview {
     prefix: PathBuf,
@@ -481,6 +580,32 @@ fn apply_checked(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn saved_list_orders_receipts_and_ignores_unrelated_entries() {
+        let root = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("kw-saved-{}", stamp().unwrap()));
+        assert!(saved_copies(&root).unwrap().is_empty());
+        fs::create_dir(&root).unwrap();
+        for seconds in [1u128, 86401] {
+            let dir = root.join(format!("saved-{:032x}", seconds * 1_000_000_000));
+            fs::create_dir(&dir).unwrap();
+            fs::write(
+                dir.join("receipt.json"),
+                json!({"package":expected_name().unwrap(),"sha256":"a".repeat(64)}).to_string(),
+            )
+            .unwrap();
+        }
+        fs::create_dir(root.join("current")).unwrap();
+        fs::create_dir(root.join("saved-broken")).unwrap();
+        fs::create_dir(root.join(format!("saved-{:032x}", 7))).unwrap();
+        let rows = saved_copies(&root).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].saved_utc, "1970-01-02 00:00:01 UTC");
+        assert!(rows[0].review(&root).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn architecture_is_verified_even_for_non_native_packages() {
         for arm in [true, false] {

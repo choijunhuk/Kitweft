@@ -1877,6 +1877,18 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "バックアップ対象の設定ファイルはありません。",
             "没有需要备份的设置文件。",
         ],
+        "Saved versions" => ["이전 버전 목록", "保存済みバージョン", "已保存版本"],
+        "Review version" => ["버전 검토", "バージョンを確認", "检查版本"],
+        "No saved versions found." => [
+            "보관된 버전이 없습니다.",
+            "保存済みバージョンはありません。",
+            "未找到已保存版本。",
+        ],
+        "Choose a copy to verify before restoring." => [
+            "복구할 버전을 고르면 설치 파일을 검증합니다.",
+            "復元するバージョンを選ぶとファイルを検証します。",
+            "选择要恢复的版本以验证文件。",
+        ],
         "Verify archive" => ["아카이브 검증", "アーカイブを検証", "验证归档"],
         "Wait ready" => ["준비 완료 대기", "準備完了を待つ", "等待就绪"],
         "Clear backup base" => ["기준 백업 해제", "基準を解除", "清除基准备份"],

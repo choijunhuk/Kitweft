@@ -58,13 +58,20 @@ pub(super) fn verify(archive: &Path) -> io::Result<()> {
     if prefix.join("current").try_exists()? {
         return Err(io::Error::other("Uninstall left an active version"));
     }
-    let restore = LocalReview::rollback(prefix, &saved)?;
+    let copies = kitweft_core::updates::installer::saved_copies(prefix)?;
+    let [copy] = copies.as_slice() else {
+        return Err(io::Error::other("Expected exactly one saved copy"));
+    };
+    let restore = copy.review(prefix)?;
     let receipt = saved.join("receipt.json");
     let original = fs::read(&receipt)?;
     let mut changed = original.clone();
     changed.push(b' ');
     fs::write(&receipt, changed)?;
-    if restore.confirm().is_ok() || prefix.join("current").try_exists()? {
+    if copy.review(prefix).is_ok()
+        || restore.confirm().is_ok()
+        || prefix.join("current").try_exists()?
+    {
         return Err(io::Error::other("Changed rollback receipt was accepted"));
     }
     fs::write(&receipt, original)?;

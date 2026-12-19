@@ -42,7 +42,7 @@ The published dev.6 app predates these controls. In a newer source build, start 
 
 Cancel leaves the installation unchanged. The app neither launches the installed copy nor migrates your data.
 
-The active copy is in `KitweftPreview/current` under your home folder. Replacing a verified copy retains its folder as `saved-…`. Use **Choose saved version** to select that folder, inspect the receipt digest and select **Confirm rollback**. A changed installation or modified rollback receipt invalidates review. Keep a separate backup of user data. Restoring application files does not restore settings.
+The active copy is in `KitweftPreview/current` under your home folder. Replacing a verified copy retains its folder as `saved-…`. Choose **Saved versions** to list copies by UTC save time and original archive hash. The list reads receipt metadata only. Select **Review version** to verify the files, then inspect the receipt digest and confirm rollback. If the receipt changed after listing, refresh the list first. A changed installation or modified rollback receipt invalidates review. Keep a separate backup of user data. Restoring application files does not restore settings.
 
 ### Command-line controls
 

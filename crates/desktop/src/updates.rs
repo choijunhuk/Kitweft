@@ -2,10 +2,28 @@ use super::locale::tr;
 use super::{MINT, MUTED, button, input::TextInput};
 use gpui::{prelude::*, *};
 use kitweft_core::updates::download::{self, Review};
-use kitweft_core::updates::{self, Channel, installer::LocalReview};
+use kitweft_core::updates::{
+    self, Channel,
+    installer::{self, LocalReview, SavedCopy},
+};
 use std::path::PathBuf;
 
+fn install_prefix() -> std::io::Result<PathBuf> {
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .ok_or_else(|| std::io::Error::other("Missing user directory"))?;
+    Ok(home.canonicalize()?.join("KitweftPreview"))
+}
+
+enum PackageSource {
+    Archive(PathBuf),
+    Saved(SavedCopy),
+}
+
 pub struct Updates {
+    saved_copies: Vec<SavedCopy>,
     root: PathBuf,
     path: Entity<TextInput>,
     snapshot: Entity<TextInput>,
@@ -47,6 +65,7 @@ impl Updates {
             channel: Channel::Stable,
             reviewed: None,
             installation: None,
+            saved_copies: Vec::new(),
             busy: false,
             status: "Choose a local preview archive and checksum file".into(),
         }
@@ -319,22 +338,48 @@ impl Updates {
         .detach();
         cx.notify();
     }
-    fn pick_package(&mut self, rollback: bool, cx: &mut Context<Self>) {
+    fn list_copies(&mut self, cx: &mut Context<Self>) {
+        if self.busy || self.installation.is_some() {
+            return;
+        }
+        self.busy = true;
+        self.saved_copies.clear();
+        self.status = tr("Checking selected package…").into();
+        let job = cx
+            .background_executor()
+            .spawn(async { installer::saved_copies(&install_prefix()?) });
+        cx.spawn(async move |this, cx| {
+            let result = job.await;
+            let _ = this.update(cx, |s, cx| {
+                s.busy = false;
+                match result {
+                    Ok(rows) => {
+                        s.status = tr(if rows.is_empty() {
+                            "No saved versions found."
+                        } else {
+                            "Choose a copy to verify before restoring."
+                        })
+                        .into();
+                        s.saved_copies = rows;
+                    }
+                    Err(e) => s.status = e.to_string(),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn pick_package(&mut self, cx: &mut Context<Self>) {
         if self.busy || self.installation.is_some() {
             return;
         }
         let choice = cx.prompt_for_paths(PathPromptOptions {
-            files: !rollback,
-            directories: rollback,
+            files: true,
+            directories: false,
             multiple: false,
-            prompt: Some(
-                tr(if rollback {
-                    "Choose saved version"
-                } else {
-                    "Choose app archive"
-                })
-                .into(),
-            ),
+            prompt: Some(tr("Choose app archive").into()),
         });
         self.busy = true;
         cx.spawn(async move |this, cx| {
@@ -343,7 +388,7 @@ impl Updates {
                 panel.busy = false;
                 match answer {
                     Ok(Ok(Some(paths))) if paths.len() == 1 => {
-                        panel.review_package(paths[0].clone(), rollback, cx)
+                        panel.review_package(PackageSource::Archive(paths[0].clone()), cx)
                     }
                     Ok(Err(e)) => panel.status = e.to_string(),
                     _ => {}
@@ -355,7 +400,7 @@ impl Updates {
         cx.notify();
     }
 
-    fn review_package(&mut self, source: PathBuf, rollback: bool, cx: &mut Context<Self>) {
+    fn review_package(&mut self, source: PackageSource, cx: &mut Context<Self>) {
         if self.busy || self.installation.is_some() {
             return;
         }
@@ -364,16 +409,10 @@ impl Updates {
         self.status = tr("Checking selected package…").into();
         let channel = self.channel;
         let job = cx.background_executor().spawn(async move {
-            let home = std::env::var_os("HOME")
-                .or_else(|| std::env::var_os("USERPROFILE"))
-                .map(PathBuf::from)
-                .filter(|p| p.is_absolute())
-                .ok_or_else(|| std::io::Error::other("Missing user directory"))?;
-            let prefix = home.canonicalize()?.join("KitweftPreview");
-            let plan = if rollback {
-                LocalReview::rollback(&prefix, &source)?
-            } else {
-                LocalReview::install(&prefix, &source, channel)?
+            let prefix = install_prefix()?;
+            let plan = match source {
+                PackageSource::Saved(copy) => copy.review(&prefix)?,
+                PackageSource::Archive(path) => LocalReview::install(&prefix, &path, channel)?,
             };
             let data = updates::inspect_settings(&kitweft_core::usage::Ledger::settings_dir()?)?;
             Ok::<_, std::io::Error>((plan, data))
@@ -409,6 +448,7 @@ impl Updates {
         let Some((plan, data)) = self.installation.take() else {
             return;
         };
+        self.saved_copies.clear();
         let active = plan.prefix().join("current");
         self.busy = true;
         self.status = tr("Applying reviewed change…").into();
@@ -619,9 +659,16 @@ impl Render for Updates {
             )
             .child(tr("Keep the matching .sha256 file beside your archive. Installation does not start the app."))
             .child(div().flex().flex_wrap().gap_2().flex_none()
-                .child(button("Choose app archive").on_click(cx.listener(|s,_,_,cx|s.pick_package(false,cx))))
-                .child(button("Choose saved version").on_click(cx.listener(|s,_,_,cx|s.pick_package(true,cx)))))
+                .child(button("Choose app archive").on_click(cx.listener(|s,_,_,cx|s.pick_package(cx))))
+                .child(button("Saved versions").on_click(cx.listener(|s,_,_,cx|s.list_copies(cx)))))
             .child(div().flex_none().text_sm().text_color(rgb(MINT)).child(self.status.clone()))
+            .when(!self.saved_copies.is_empty(),|d|d.child(div().id("saved-versions").max_h(px(175.)).flex_none().overflow_y_scroll()
+                .children(self.saved_copies.iter().enumerate().map(|(index,copy)|{
+                    let row=copy.clone();
+                    div().flex().items_center().gap_2().py_1()
+                        .child(div().flex_1().child(format!("{} · SHA-256 {}…",copy.saved_utc,&copy.archive_sha256[..12])))
+                        .child(button("Review version").id(("review-saved",index)).on_click(cx.listener(move|s,_,_,cx|s.review_package(PackageSource::Saved(row.clone()),cx))))
+                }))))
             .child(channels)
             .child(div().mt_3().text_color(rgb(MINT)).child(super::locale::tr("GitHub release for this channel")))
             .child(super::locale::tr("Owner/repository · explicit trusted source"))
@@ -703,7 +750,7 @@ impl Updates {
         let prefix = home.join("KitweftPreview");
         let path = archive.to_owned();
         match step {
-            0 => self.review_package(path, false, cx),
+            0 => self.review_package(PackageSource::Archive(path), cx),
             1 => {
                 assert_eq!(
                     self.installation.as_ref().expect(&self.status).0.prefix(),
@@ -712,7 +759,7 @@ impl Updates {
                 self.cancel_package(cx);
                 self.confirm_package(false, cx);
                 assert!(!prefix.exists() && !self.busy);
-                self.review_package(path, false, cx);
+                self.review_package(PackageSource::Archive(path), cx);
             }
             4 => {
                 assert!(self.installation.is_some());
@@ -729,11 +776,11 @@ impl Updates {
                         .any(|item| item.file_name().to_string_lossy().starts_with("saved-"))
                 );
                 updates::installer::apply(&prefix, updates::installer::Action::Verify).unwrap();
-                self.review_package(path, false, cx);
+                self.review_package(PackageSource::Archive(path), cx);
             }
-            2 | 6 | 8 => {
+            2 | 6 | 9 => {
                 let (review, data) = self.installation.as_ref().expect(&self.status);
-                assert_eq!(review.is_rollback(), step == 8);
+                assert_eq!(review.is_rollback(), step == 9);
                 assert_eq!(review.replaces_current(), step != 2);
                 if step == 6 {
                     assert!(data.included.contains(&"groups.json"));
@@ -744,7 +791,7 @@ impl Updates {
                 std::fs::create_dir_all(home.join(".kitweft")).unwrap();
                 std::fs::write(home.join(".kitweft/groups.json"), "{}").unwrap();
                 updates::installer::apply(&prefix, updates::installer::Action::Verify).unwrap();
-                self.review_package(path, false, cx);
+                self.review_package(PackageSource::Archive(path), cx);
             }
             7 => {
                 let id = self.snapshot.read(cx).value();
@@ -754,12 +801,11 @@ impl Updates {
                         .join(format!("{id}.json"))
                         .is_file()
                 );
-                let saved = std::fs::read_dir(prefix)
-                    .unwrap()
-                    .flatten()
-                    .find(|e| e.file_name().to_string_lossy().starts_with("saved-"))
-                    .expect("previous version");
-                self.review_package(saved.path(), true, cx);
+                self.list_copies(cx);
+            }
+            8 => {
+                assert_eq!(self.saved_copies.len(), 1, "{}", self.status);
+                self.review_package(PackageSource::Saved(self.saved_copies[0].clone()), cx);
             }
             _ => {
                 assert!(
