@@ -131,6 +131,10 @@ Kitweft uses the [MCP initialization handshake](https://modelcontextprotocol.io/
 
 For Craft Anything, pass `--mcp` after the executable argument to the smoke example. The installed 0.3.0 server advertised 29 tools under its default MCP configuration in a network-denied test. The broader CLI inventory is a different count.
 
+To exercise the manual registration route, pass `--manual-mcp` instead. Use a new empty directory as both the working directory and the child process’s `HOME`, with a separate temporary directory outside it. The checker stores a test registration and local activity record there. It verifies that general execution is blocked, performs discovery, checks the receipt and removes the registration. Discard the test directory afterwards. Network isolation must be provided by the test environment.
+
+In the network-denied macOS run, Craft Anything 0.3.0 returned 29 tools, including 8 marked read-only, 1 marked destructive and 2 marked open-world. These annotations can overlap. They are server claims, not independent safety checks. No individual tools were called.
+
 ## Register a server from a project
 
 In **Extensions → Audit MCP settings**, choose **Review MCP registration** beside one eligible entry from `.mcp.json`. Only this explicit review resolves its local executable. Verify the path, publisher and arguments before choosing **Confirm MCP registration**. The entry is added to the user's Kitweft settings across projects. Kitweft does not edit the project file, install a package or launch the server during registration.
