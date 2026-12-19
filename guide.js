@@ -6,7 +6,7 @@ const SECTIONS = [
 const GUIDE = {
   en: {
     download:'Downloads', language:'Language', eyebrow:'Documentation', title:'Kitweft guide',
-    intro:'Kitweft v0.1.0-dev.5 is a limited preview for Mac, Windows and Linux. The Mac app is ad hoc signed without Apple notarization. macOS may block launch.',
+    intro:'Kitweft v0.1.0-dev.6 is a limited preview for Mac, Windows and Linux. The Mac app is ad hoc signed without Apple notarization. macOS may block launch.',
     footer:'Local-first development preview.',
     sections:[
       {title:'Get started',body:[
@@ -37,7 +37,7 @@ const GUIDE = {
       {title:'External tools and plugin manifests',body:[
         'Built-in adapters discover installed programs. A custom adapter contains a name, absolute executable path and literal arguments. Preview the executable and resolved arguments before each launch. A repository file is never executed during discovery.',
         'Versioned declarative adapter manifests use schema 1 with name, publisher, version, executable, arguments and unsigned:true. Import shows provenance and changes before confirmation. Changing executable or arguments requires another approval. Export creates a new file without credentials.',
-        'Review the publisher and requested permissions before importing. Project MCP registrations pin the executable digest. Verify the new file before accepting a change.'
+        'Review the publisher and requested permissions before importing. Manual and project MCP registrations pin the executable digest. Verify the new file before accepting a change.'
       ]},
       {title:'Rust API reference',body:[
         'The core crate is an internal Rust API and has no stability guarantee yet. extensions::preview_import checks an unsigned manifest. extensions::apply_import rechecks the manifest and local registration before saving. extensions::export_manifest writes a new declarative file.',
@@ -45,6 +45,7 @@ const GUIDE = {
         'search_index::update builds a bounded opt-in hashed candidate index. search_index::query verifies candidate hits against current files. supervisor::status_at and stop_at use a run identity and cooperative request. No function accepts a PID from a saved record as authority to signal another process.'
       ]},
       {title:'Development changelog',body:[
+        '2026-12-19 · v0.1.0-dev.6 · Search for MCP to register a local server, or compare two PNGs using Craft Anything. Editing works without Git.',
         '2026-12-19 · v0.1.0-dev.5 · Open projects in separate windows, copy full AI replies and inspect blocked roles and retry costs.',
         '2026-12-19 · v0.1.0-dev.4 · Write a task on Home, choose an AI and review before sending. Your project remembers the provider.',
         '2026-12-19 · v0.1.0-dev.3 · Antigravity CLI support, reported token counts and background workspace saves.',
@@ -58,7 +59,7 @@ const GUIDE = {
   },
   ko: {
     download:'다운로드', language:'언어', eyebrow:'문서', title:'Kitweft 사용 안내',
-    intro:'Kitweft v0.1.0-dev.5는 Mac, Windows, Linux 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
+    intro:'Kitweft v0.1.0-dev.6는 Mac, Windows, Linux 한정 프리뷰입니다. Apple 공증이 없는 임시 서명 앱으로 macOS에서 실행이 차단될 수 있습니다.',
     footer:'로컬 중심 개발 미리보기.',
     sections:[
       {title:'시작하기',body:[
@@ -89,7 +90,7 @@ const GUIDE = {
       {title:'외부 도구와 플러그인 선언',body:[
         '내장 어댑터는 설치된 프로그램을 찾습니다. 사용자 정의 어댑터에는 이름, 절대 실행 경로, 리터럴 인자가 들어갑니다. 실행 전에 경로와 최종 인자를 확인하세요. 탐색 중에는 저장소 파일을 실행하지 않습니다.',
         '버전이 있는 선언 파일은 schema 1과 name, publisher, version, executable, arguments, unsigned:true를 사용합니다. 가져오기 전에 출처와 변경 사항을 보여줍니다. 실행 경로나 인자가 바뀌면 다시 승인해야 합니다. 내보내기는 자격 증명을 제외한 새 파일을 만듭니다.',
-        '확장을 가져오기 전에 게시자와 요청 권한을 확인하세요. 프로젝트 MCP는 실행 파일의 해시를 저장합니다. 변경 승인 전 새 파일을 확인하세요.'
+        '확장을 가져오기 전에 게시자와 요청 권한을 확인하세요. 직접 등록한 MCP와 프로젝트 MCP는 실행 파일의 해시를 저장합니다. 변경 승인 전 새 파일을 확인하세요.'
       ]},
       {title:'Rust API 안내',body:[
         '코어 크레이트는 내부 Rust API이며 아직 안정성 보장이 없습니다. extensions::preview_import는 서명되지 않은 선언을 검사합니다. apply_import는 선언과 로컬 등록을 다시 확인한 뒤 저장합니다. export_manifest는 새 선언 파일을 만듭니다.',
@@ -97,6 +98,7 @@ const GUIDE = {
         'search_index::update는 크기가 제한된 선택형 해시 후보 인덱스를 만듭니다. query는 현재 파일을 다시 읽어 결과를 확인합니다. supervisor::status_at과 stop_at은 실행 ID와 협조적 요청을 사용합니다. 저장된 PID만으로 다른 프로세스에 종료 신호를 보내지 않습니다.'
       ]},
       {title:'개발 변경 기록',body:[
+        '2026-12-19 · v0.1.0-dev.6 · MCP 연결과 PNG 비교를 검색할 수 있습니다. Git 없이도 파일을 편집하고 저장할 수 있습니다.',
         '2026-12-19 · v0.1.0-dev.5 · 프로젝트별 새 창, AI 답변 전체 복사, 중단된 역할과 재시도 비용 확인을 지원합니다.',
         '2026-12-19 · v0.1.0-dev.4 · 홈에서 요청을 적고 AI를 선택한 뒤 전송 전에 확인하세요. 프로젝트별로 선택한 AI를 기억합니다.',
         '2026-12-19 · v0.1.0-dev.3 · Antigravity CLI 연동, 토큰 사용량 표시와 작업 공간 백그라운드 저장을 추가했습니다.',
@@ -110,7 +112,7 @@ const GUIDE = {
   },
   ja: {
     download:'ダウンロード', language:'言語', eyebrow:'ドキュメント', title:'Kitweft ガイド',
-    intro:'Kitweft v0.1.0-dev.5 は Mac、Windows、Linux 向けの限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
+    intro:'Kitweft v0.1.0-dev.6 は Mac、Windows、Linux 向けの限定プレビューです。アドホック署名のみで Apple 公証がなく、macOS が起動を制限する場合があります。',
     footer:'ローカル中心の開発プレビュー。',
     sections:[
       {title:'はじめに',body:[
@@ -141,7 +143,7 @@ const GUIDE = {
       {title:'外部ツールとプラグイン宣言',body:[
         '組み込みアダプターはインストール済みプログラムを検出します。カスタムアダプターには名前、絶対パスの実行ファイル、リテラル引数が含まれます。起動前に実行ファイルと展開後の引数を確認します。探索中にリポジトリのファイルは実行しません。',
         'バージョン付き宣言は schema 1 と name、publisher、version、executable、arguments、unsigned:true を使います。インポート前に出所と変更を表示します。実行ファイルや引数が変われば再承認が必要です。エクスポートでは認証情報を含まない新規ファイルを作ります。',
-        'インポート前に発行元と権限を確認してください。プロジェクトの MCP は実行ファイルのハッシュを保存します。変更を承認する前に新しいファイルを確認してください。'
+        'インポート前に発行元と権限を確認してください。手動登録とプロジェクトの MCP は実行ファイルのハッシュを保存します。変更を承認する前に新しいファイルを確認してください。'
       ]},
       {title:'Rust API リファレンス',body:[
         'コアクレートは内部 Rust API で、まだ安定性を保証しません。extensions::preview_import は未署名の宣言を検査します。apply_import は宣言とローカル登録を再確認して保存します。export_manifest は新しい宣言ファイルを作ります。',
@@ -149,6 +151,7 @@ const GUIDE = {
         'search_index::update は上限付きの任意のハッシュ候補インデックスを作ります。query は現在のファイルで結果を再確認します。supervisor::status_at と stop_at は実行 ID と協調的な要求を使います。保存された PID だけを根拠に他のプロセスへ停止シグナルを送りません。'
       ]},
       {title:'開発変更履歴',body:[
+        '2026-12-19 · v0.1.0-dev.6 · MCP 登録と PNG 比較を検索できます。Git がなくても編集と保存が可能です。',
         '2026-12-19 · v0.1.0-dev.5 · 別ウィンドウでのプロジェクト表示、AI 回答の全文コピー、停止した役割と再試行費用の確認に対応しました。',
         '2026-12-19 · v0.1.0-dev.4 · ホームで依頼を入力し、AI を選んで送信前に確認できます。プロジェクトごとに選択を保存します。',
         '2026-12-19 · v0.1.0-dev.3 · Antigravity CLI 連携、トークン使用量表示、ワークスペースのバックグラウンド保存に対応しました。',
@@ -162,7 +165,7 @@ const GUIDE = {
   },
   zh: {
     download:'下载', language:'语言', eyebrow:'文档', title:'Kitweft 使用指南',
-    intro:'Kitweft v0.1.0-dev.5 提供 Mac、Windows 和 Linux 预览版，仅在 Apple Silicon Mac 上完成真机验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
+    intro:'Kitweft v0.1.0-dev.6 提供 Mac、Windows 和 Linux 预览版，仅在 Apple Silicon Mac 上完成真机验证。此预览版仅使用临时签名，未经 Apple 公证，macOS 可能阻止启动。',
     footer:'以本地为中心的开发预览版。',
     sections:[
       {title:'开始使用',body:[
@@ -193,7 +196,7 @@ const GUIDE = {
       {title:'外部工具与插件声明',body:[
         '内置适配器发现已安装的程序。自定义适配器包含名称、可执行文件绝对路径和原样参数。启动前预览可执行文件及解析后的参数。发现过程中不会执行仓库文件。',
         '带版本的声明使用 schema 1，以及 name、publisher、version、executable、arguments 和 unsigned:true。导入前显示来源和变更。可执行文件或参数变化时必须重新批准。导出会创建不含凭据的新文件。',
-        '导入前请检查发布者和请求的权限。项目 MCP 注册会保存可执行文件的哈希。批准更改前请验证新文件。'
+        '导入前请检查发布者和请求的权限。手动和项目 MCP 注册会保存可执行文件的哈希。批准更改前请验证新文件。'
       ]},
       {title:'Rust API 参考',body:[
         '核心 crate 属于内部 Rust API，目前不保证稳定性。extensions::preview_import 检查未签名声明。apply_import 重新检查声明与本地注册后保存。export_manifest 创建新的声明文件。',
@@ -201,6 +204,7 @@ const GUIDE = {
         'search_index::update 创建有数量限制的可选哈希候选索引。query 对照当前文件验证结果。supervisor::status_at 和 stop_at 使用运行 ID 与协作式请求，不会仅凭保存的 PID 向其他进程发送终止信号。'
       ]},
       {title:'开发更新记录',body:[
+        '2026-12-19 · v0.1.0-dev.6 · 支持搜索 MCP 注册和 PNG 比较。没有 Git 也能编辑和保存文件。',
         '2026-12-19 · v0.1.0-dev.5 · 支持在新窗口打开项目、复制完整 AI 回复、查看阻塞任务和重试费用。',
         '2026-12-19 · v0.1.0-dev.4 · 在主页输入任务，选择 AI 并在发送前确认。每个项目会记住所选的 AI。',
         '2026-12-19 · v0.1.0-dev.3 · 新增 Antigravity CLI 集成、令牌用量显示和工作区后台保存。',
