@@ -92,14 +92,12 @@ impl Link {
         }
         let db = Ledger::local()?;
         let id = activity::insert(&db, &self.root, activity::Origin::Direct, 11, 0, 4)?;
-        authorize(&self.root)?;
+        if let Err(error) = authorize(&self.root) {
+            activity::finish(&db, id, 1);
+            return Err(error);
+        }
         open(&self.url);
-        Ok(db
-            .query(
-                "UPDATE tool_activity SET outcome=5 WHERE id=?1 AND outcome IS NULL",
-                &[id],
-            )
-            .is_ok())
+        Ok(activity::finish(&db, id, 5))
     }
 }
 

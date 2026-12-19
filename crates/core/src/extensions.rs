@@ -1621,6 +1621,44 @@ echo '{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"fixture"}]}}'
                 && log[0].contains("blocked before launch")
                 && !log[0].contains("private-input")
         );
+        // A missing ledger or rejected INSERT must never silently permit execution.
+        for origin in [activity::Origin::Direct, activity::Origin::Workflow] {
+            let attempt = activity::execute_in(
+                None,
+                prepare_mcp(&root, &tool).unwrap(),
+                &settings,
+                "",
+                origin,
+            );
+            assert!(
+                attempt
+                    .result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("before launch")
+            );
+            assert!(attempt.receipt.is_none());
+        }
+        for failure in ["RAISE(ABORT,'fixture')", "RAISE(IGNORE)"] {
+            db.query(&format!("CREATE TRIGGER reject_approval BEFORE INSERT ON tool_activity BEGIN SELECT {failure}; END"),&[]).unwrap();
+            let attempt = activity::execute_in(
+                Some(&db),
+                prepare_mcp(&root, &tool).unwrap(),
+                &settings,
+                "",
+                activity::Origin::Direct,
+            );
+            assert!(
+                attempt
+                    .result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("before launch")
+            );
+            assert!(attempt.receipt.is_none());
+            db.query("DROP TRIGGER reject_approval", &[]).unwrap();
+            assert_eq!(activity::recent_in(&db, &root).unwrap().len(), 2);
+        }
         db.query("CREATE TRIGGER fail_record BEFORE UPDATE ON tool_activity BEGIN SELECT RAISE(ABORT,'fixture'); END",&[]).unwrap();
         let execution = activity::execute_in(
             Some(&db),

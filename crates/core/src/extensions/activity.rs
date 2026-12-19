@@ -73,7 +73,7 @@ pub(super) fn insert(
             operation,
         ],
     )?;
-    db.query("SELECT last_insert_rowid()", &[])?
+    db.query("SELECT last_insert_rowid() WHERE changes()=1", &[])?
         .first()
         .copied()
         .ok_or_else(|| io::Error::other("Tool approval record unavailable"))
@@ -106,7 +106,14 @@ pub(super) fn execute_in(
     input: &str,
     origin: Origin,
 ) -> Execution {
-    let pending = db.and_then(|db| begin(db, &plan, origin).ok().map(|id| (db, id)));
+    let Some((db, id)) = db.and_then(|db| begin(db, &plan, origin).ok().map(|id| (db, id))) else {
+        return Execution {
+            result: Err(io::Error::other(
+                "Blocked before launch: could not record local approval",
+            )),
+            receipt: None,
+        };
+    };
     let (result, state) = match authorize(&plan, file, input, origin) {
         Err(e) => (Err(e), 1),
         Ok(()) => {
@@ -120,15 +127,17 @@ pub(super) fn execute_in(
         }
     };
     // The command may already have started. A failed receipt update must never retry it.
-    let receipt = pending.and_then(|(db, id)| {
-        db.query(
-            "UPDATE tool_activity SET outcome=?1 WHERE id=?2 AND outcome IS NULL",
-            &[state, id],
-        )
-        .ok()?;
-        (db.query("SELECT changes()", &[]).ok()? == [1]).then_some(id)
-    });
+    let receipt = finish(db, id, state).then_some(id);
     Execution { result, receipt }
+}
+
+pub(super) fn finish(db: &Ledger, id: i64, state: i64) -> bool {
+    db.query(
+        "UPDATE tool_activity SET outcome=?1 WHERE id=?2 AND outcome IS NULL",
+        &[state, id],
+    )
+    .and_then(|_| db.query("SELECT changes()", &[]))
+    .is_ok_and(|updated| updated == [1])
 }
 
 pub fn recent(root: &Path) -> io::Result<Vec<String>> {
