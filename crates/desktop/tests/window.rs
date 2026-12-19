@@ -177,6 +177,29 @@ impl Notebook {
                     }).unwrap();
                     return;
                 }
+                #[cfg(target_os="macos")]
+                if std::env::var_os("KITWEFT_TEST_LOCAL_INSTALL_ONLY").is_some() {
+                    let home=std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+                    assert_eq!(home.file_name().unwrap(),"kw-install-window-home");
+                    assert!(!home.join("KitweftPreview").exists());
+                    handle.update(cx,|s,_,cx|s.show_tool(Pane::Updates,cx)).unwrap();
+                    for step in 0..8 {
+                        handle.update(cx,|s,_,cx|s.updates.update(cx,|p,cx|p.fixture_package(step,&home,cx))).unwrap();
+                        let deadline=std::time::Instant::now()+std::time::Duration::from_secs(40);
+                        while handle.update(cx,|s,_,cx|s.updates.read(cx).busy()).unwrap() {
+                            assert!(std::time::Instant::now()<deadline);
+                            cx.background_executor().timer(std::time::Duration::from_millis(50)).await;
+                        }
+                        println!("INSTALL STEP {step}");
+                        cx.background_executor().timer(std::time::Duration::from_millis(450)).await;
+                    }
+                    handle.update(cx,|s,w,_|{
+                        std::fs::remove_dir_all(&s.root).unwrap();
+                        println!("PASS isolated desktop install, cancel, replace, rollback, receipt");
+                        w.remove_window();
+                    }).unwrap();
+                    return;
+                }
                 if std::env::var_os("KITWEFT_TEST_PROJECT_WINDOW_ONLY").is_some() {
                     let second = handle.update(cx,|s,_,cx|{
                         let second = s.root.join("second");

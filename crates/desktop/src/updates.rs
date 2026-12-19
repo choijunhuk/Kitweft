@@ -1,7 +1,8 @@
+use super::locale::tr;
 use super::{MINT, MUTED, button, input::TextInput};
 use gpui::{prelude::*, *};
 use kitweft_core::updates::download::{self, Review};
-use kitweft_core::updates::{self, Channel};
+use kitweft_core::updates::{self, Channel, installer::LocalReview};
 use std::path::PathBuf;
 
 pub struct Updates {
@@ -15,6 +16,7 @@ pub struct Updates {
     recovery: Option<updates::RecoveryPlan>,
     channel: Channel,
     reviewed: Option<updates::Eligibility>,
+    installation: Option<LocalReview>,
     busy: bool,
     status: String,
 }
@@ -44,6 +46,7 @@ impl Updates {
             recovery: None,
             channel: Channel::Stable,
             reviewed: None,
+            installation: None,
             busy: false,
             status: "Choose a local preview archive and checksum file".into(),
         }
@@ -316,6 +319,125 @@ impl Updates {
         .detach();
         cx.notify();
     }
+    fn pick_package(&mut self, rollback: bool, cx: &mut Context<Self>) {
+        if self.busy || self.installation.is_some() {
+            return;
+        }
+        let choice = cx.prompt_for_paths(PathPromptOptions {
+            files: !rollback,
+            directories: rollback,
+            multiple: false,
+            prompt: Some(
+                tr(if rollback {
+                    "Choose saved version"
+                } else {
+                    "Choose app archive"
+                })
+                .into(),
+            ),
+        });
+        self.busy = true;
+        cx.spawn(async move |this, cx| {
+            let answer = choice.await;
+            let _ = this.update(cx, |panel, cx| {
+                panel.busy = false;
+                match answer {
+                    Ok(Ok(Some(paths))) if paths.len() == 1 => {
+                        panel.review_package(paths[0].clone(), rollback, cx)
+                    }
+                    Ok(Err(e)) => panel.status = e.to_string(),
+                    _ => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn review_package(&mut self, source: PathBuf, rollback: bool, cx: &mut Context<Self>) {
+        if self.busy || self.installation.is_some() {
+            return;
+        }
+        self.busy = true;
+        self.confirm_download = None;
+        self.status = tr("Checking selected package…").into();
+        let channel = self.channel;
+        let job = cx.background_executor().spawn(async move {
+            let home = std::env::var_os("HOME")
+                .or_else(|| std::env::var_os("USERPROFILE"))
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .ok_or_else(|| std::io::Error::other("Missing user directory"))?;
+            let prefix = home.canonicalize()?.join("KitweftPreview");
+            if rollback {
+                LocalReview::rollback(&prefix, &source)
+            } else {
+                LocalReview::install(&prefix, &source, channel)
+            }
+        });
+        cx.spawn(async move |this, cx| {
+            let result = job.await;
+            let _ = this.update(cx, |s, cx| {
+                s.busy = false;
+                match result {
+                    Ok(review) => {
+                        s.installation = Some(review);
+                        s.status.clear();
+                    }
+                    Err(e) => s.status = e.to_string(),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn cancel_package(&mut self, cx: &mut Context<Self>) {
+        self.installation = None;
+        self.status = tr("Cancelled. No program was started.").into();
+        cx.notify();
+    }
+
+    fn confirm_package(&mut self, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        let Some(plan) = self.installation.take() else {
+            return;
+        };
+        let active = plan.prefix().join("current");
+        self.busy = true;
+        self.status = tr("Applying reviewed change…").into();
+        let job = cx
+            .background_executor()
+            .spawn(async move { plan.confirm() });
+        cx.spawn(async move |this, cx| {
+            let result = job.await;
+            let _ = this.update(cx, |s, cx| {
+                s.busy = false;
+                s.status = match result {
+                    Ok(previous) => {
+                        let mut text = format!("{} · {}", tr("Installed files"), active.display());
+                        if let Some(saved) = previous {
+                            text.push_str(&format!(
+                                "\n{} · {}",
+                                tr("Previous version"),
+                                saved.display()
+                            ));
+                        }
+                        text
+                    }
+                    Err(e) => format!("{} · {e}", tr("Could not apply this change")),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     fn inspect(&mut self, cx: &mut Context<Self>) {
         if self.busy || self.path.read(cx).is_composing() {
             return;
@@ -355,6 +477,65 @@ impl Updates {
 }
 impl Render for Updates {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(review) = &self.installation {
+            return div()
+                .id("install-review")
+                .size_full()
+                .overflow_y_scroll()
+                .p_5()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(
+                    div()
+                        .text_lg()
+                        .text_color(rgb(MINT))
+                        .child(tr(if review.is_rollback() {
+                            "Restore saved version"
+                        } else {
+                            "Install local preview"
+                        })),
+                )
+                .child(format!("{} · {:?}", tr("Source"), review.source()))
+                .child(format!(
+                    "{} · {:?}",
+                    tr("Installed files"),
+                    review.prefix().join("current")
+                ))
+                .child(format!(
+                    "{} · {}",
+                    tr(if review.is_rollback() {
+                        "Receipt SHA-256"
+                    } else {
+                        "Archive SHA-256"
+                    }),
+                    review.sha256()
+                ))
+                .child(tr(
+                    "A checksum detects changed bytes. Verify the publisher before installation.",
+                ))
+                .when(review.replaces_current(), |d| {
+                    d.child(tr(
+                        "Close installed copies and services. The previous version will be saved.",
+                    ))
+                })
+                .child(
+                    div()
+                        .flex()
+                        .gap_2()
+                        .child(button("Cancel").on_click(cx.listener(|s, _, _, cx| {
+                            s.cancel_package(cx);
+                        })))
+                        .child(
+                            button(if review.is_rollback() {
+                                "Confirm rollback"
+                            } else {
+                                "Confirm installation"
+                            })
+                            .on_click(cx.listener(|s, _, _, cx| s.confirm_package(cx))),
+                        ),
+                );
+        }
         let mut channels = div().flex().gap_2();
         for channel in [Channel::Stable, Channel::Beta, Channel::Nightly] {
             channels = channels.child(button(channel.label()).on_click(cx.listener(
@@ -373,7 +554,7 @@ impl Render for Updates {
                 },
             )));
         }
-        div()
+        div().id("updates-panel").overflow_y_scroll()
             .size_full()
             .p_5()
             .flex()
@@ -391,6 +572,11 @@ impl Render for Updates {
                     .text_color(rgb(MUTED))
                     .child(self.root.display().to_string()),
             )
+            .child(tr("Keep the matching .sha256 file beside your archive. Installation does not start the app."))
+            .child(div().flex().flex_wrap().gap_2().flex_none()
+                .child(button("Choose app archive").on_click(cx.listener(|s,_,_,cx|s.pick_package(false,cx))))
+                .child(button("Choose saved version").on_click(cx.listener(|s,_,_,cx|s.pick_package(true,cx)))))
+            .child(div().flex_none().text_sm().text_color(rgb(MINT)).child(self.status.clone()))
             .child(channels)
             .child(div().mt_3().text_color(rgb(MINT)).child(super::locale::tr("GitHub release for this channel")))
             .child(super::locale::tr("Owner/repository · explicit trusted source"))
@@ -456,6 +642,58 @@ impl Render for Updates {
                         .on_click(cx.listener(|panel, _, _, cx| panel.restore_recovery(cx))),
                 )
             })
-            .child(self.status.clone())
+    }
+}
+
+#[cfg(all(test, feature = "window-test", target_os = "macos"))]
+impl Updates {
+    #[allow(dead_code)] // Called by the separate native window test harness.
+    pub(super) fn fixture_package(
+        &mut self,
+        step: usize,
+        home: &std::path::Path,
+        cx: &mut Context<Self>,
+    ) {
+        let prefix = home.join("KitweftPreview");
+        let path = home.join("Kitweft-macos-universal-preview.zip");
+        match step {
+            0 => self.review_package(path, false, cx),
+            1 => {
+                assert_eq!(
+                    self.installation.as_ref().expect(&self.status).prefix(),
+                    prefix
+                );
+                self.cancel_package(cx);
+                self.confirm_package(cx);
+                assert!(!prefix.exists() && !self.busy);
+                self.review_package(path, false, cx);
+            }
+            2 | 4 | 6 => {
+                let review = self.installation.as_ref().expect(&self.status);
+                assert_eq!(review.is_rollback(), step == 6);
+                assert_eq!(review.replaces_current(), step != 2);
+                self.confirm_package(cx);
+            }
+            3 => {
+                updates::installer::apply(&prefix, updates::installer::Action::Verify).unwrap();
+                self.review_package(path, false, cx);
+            }
+            5 => {
+                let saved = std::fs::read_dir(prefix)
+                    .unwrap()
+                    .flatten()
+                    .find(|e| e.file_name().to_string_lossy().starts_with("saved-"))
+                    .expect("previous version");
+                self.review_package(saved.path(), true, cx);
+            }
+            _ => {
+                assert!(
+                    self.status.contains(&prefix.display().to_string()),
+                    "{}",
+                    self.status
+                );
+                updates::installer::apply(&prefix, updates::installer::Action::Verify).unwrap();
+            }
+        }
     }
 }

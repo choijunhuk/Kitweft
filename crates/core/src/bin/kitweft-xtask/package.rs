@@ -36,13 +36,19 @@ impl Drop for Stage {
 
 pub(super) fn verify(archive: &Path) -> io::Result<()> {
     use kitweft_core::updates::{
-        Channel, inspect,
-        installer::{Action, apply},
+        Channel,
+        installer::{Action, LocalReview, apply},
     };
-    let preview = inspect(&std::path::absolute(archive)?, Channel::Beta)?;
+    let archive = std::path::absolute(archive)?;
     let stage = Stage::new(&env::temp_dir().canonicalize()?)?;
     let prefix = &stage.0;
-    apply(prefix, Action::Install(&preview.archive, &preview.sha256))?;
+    let first = LocalReview::install(prefix, &archive, Channel::Beta)?;
+    let stale = LocalReview::install(prefix, &archive, Channel::Beta)?;
+    let hash = first.sha256().to_owned();
+    first.confirm()?;
+    if stale.confirm().is_ok() {
+        return Err(io::Error::other("Stale installation approval was accepted"));
+    }
     apply(prefix, Action::Verify)?;
     if cfg!(target_os = "macos") {
         verify_mac(&prefix.join("current/Kitweft.app"))?;
@@ -52,16 +58,22 @@ pub(super) fn verify(archive: &Path) -> io::Result<()> {
     if prefix.join("current").try_exists()? {
         return Err(io::Error::other("Uninstall left an active version"));
     }
-    let id = saved
-        .file_name()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| io::Error::other("Invalid rollback folder"))?;
-    apply(prefix, Action::Rollback(id))?;
+    let restore = LocalReview::rollback(prefix, &saved)?;
+    let receipt = saved.join("receipt.json");
+    let original = fs::read(&receipt)?;
+    let mut changed = original.clone();
+    changed.push(b' ');
+    fs::write(&receipt, changed)?;
+    if restore.confirm().is_ok() || prefix.join("current").try_exists()? {
+        return Err(io::Error::other("Changed rollback receipt was accepted"));
+    }
+    fs::write(&receipt, original)?;
+    LocalReview::rollback(prefix, &saved)?.confirm()?;
     apply(prefix, Action::Verify)?;
     drop(stage);
     println!(
         "PASS temporary install, receipt verification, uninstall and rollback · SHA-256 {}",
-        preview.sha256
+        hash
     );
     Ok(())
 }

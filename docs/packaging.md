@@ -28,13 +28,21 @@ Before adding an entry, publish the exact file, fetch it again from its public U
 
 The static site contains English, Korean, Japanese and Simplified Chinese text. English is the fallback for unsupported locales. Windows and Linux archives are unsigned and have only been exercised on hosted runners. Keep system protections enabled.
 
-The Updates panel accepts a local archive with the preview filename for this OS and a sibling checksum whose filename ends in `.sha256`. It checks the digest, safe entry names and the expected application and supervisor paths without extracting or executing the selected archive. This does not establish publisher identity, inspect the binary architecture inside the file or install an update. The channel selector is a preference. Preview packages do not carry a release-channel claim.
+The **Verify archive** action in Updates accepts a local archive with the preview filename for this OS and a sibling checksum whose filename ends in `.sha256`. It checks the digest, safe entry names and the expected application and supervisor paths without extracting or executing the selected archive. This does not establish publisher identity, inspect the binary architecture inside the file or install an update. The channel selector is a preference. Preview packages do not carry a release-channel claim.
 
 ## Identifying a build
 
 Run the desktop executable with `--version` to identify the build. Use `--third-party-notices` to read the bundled Lobe Icons and adapted GPUI input notices without opening a window. The release asset `Kitweft-licenses.json` lists the dependency and asset inventory.
 
 ## Local installation and recovery
+
+### Desktop controls in the source build
+
+The published dev.6 app predates these controls. In a newer source build, start a portable copy outside `KitweftPreview`, close the installed copy and stop supervised services. Keep the archive and its original `.sha256` sidecar together. Open **All tools → Updates → Choose app archive**. Check the source, destination, and SHA-256 against a trusted release before selecting **Confirm installation**. Cancel leaves the installation unchanged. The app neither launches the installed copy nor migrates your data.
+
+The active copy is in `KitweftPreview/current` under your home folder. Replacing a verified copy retains its folder as `saved-…`. Use **Choose saved version** to select that folder, inspect the receipt digest and select **Confirm rollback**. A changed installation or modified rollback receipt invalidates review. Keep a separate backup of user data. Restoring application files does not restore settings.
+
+### Command-line controls
 
 The portable archive works without an installer. For verification and rollback, download the optional command-line helper for your platform and its matching archive. Keep both in the same folder. The helper does not download the app. Verify both files against independently trusted hashes before running anything. The Windows and Linux helpers are unsigned.
 

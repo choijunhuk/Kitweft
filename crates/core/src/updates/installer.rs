@@ -270,7 +270,113 @@ pub enum Action<'a> {
     Verify,
     Uninstall,
 }
+fn saved_id(id: &str) -> bool {
+    id.strip_prefix("saved-")
+        .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LocalReview {
+    prefix: PathBuf,
+    current: Option<String>,
+    source: PathBuf,
+    sha256: String,
+    rollback: Option<String>,
+}
+
+fn current_receipt(prefix: &Path) -> io::Result<Option<String>> {
+    let dir = prefix.join("current");
+    match dir.symlink_metadata() {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+        Ok(_) => {
+            verify(&dir)?;
+            digest(&dir.join("receipt.json")).map(Some)
+        }
+    }
+}
+
+impl LocalReview {
+    pub fn install(prefix: &Path, archive: &Path, channel: Channel) -> io::Result<Self> {
+        let preview = inspect(archive, channel)?;
+        Self::review(prefix, preview.archive, preview.sha256, None)
+    }
+
+    pub fn rollback(prefix: &Path, saved: &Path) -> io::Result<Self> {
+        let id = saved
+            .file_name()
+            .and_then(|v| v.to_str())
+            .filter(|id| saved_id(id))
+            .ok_or_else(|| io::Error::other("Choose a saved version directory"))?;
+        require(
+            !saved.is_symlink() && saved.canonicalize()? == prefix.join(id),
+            "Select a saved version in the installation folder",
+        )?;
+        verify(&prefix.join(id))?;
+        let hash = digest(&prefix.join(id).join("receipt.json"))?;
+        Self::review(prefix, prefix.join(id), hash, Some(id.to_owned()))
+    }
+
+    fn review(
+        prefix: &Path,
+        source: PathBuf,
+        sha256: String,
+        rollback: Option<String>,
+    ) -> io::Result<Self> {
+        require(
+            prefix.is_absolute()
+                && prefix
+                    .parent()
+                    .is_some_and(|p| p.canonicalize().is_ok_and(|c| c == p)),
+            "Choose a canonical installation parent",
+        )?;
+        require(
+            !prefix.is_symlink() && !std::env::current_exe()?.canonicalize()?.starts_with(prefix),
+            "Run the portable copy outside the installation folder to change versions",
+        )?;
+        Ok(Self {
+            prefix: prefix.into(),
+            current: current_receipt(prefix)?,
+            source,
+            sha256,
+            rollback,
+        })
+    }
+
+    pub fn source(&self) -> &Path {
+        &self.source
+    }
+    pub fn prefix(&self) -> &Path {
+        &self.prefix
+    }
+    pub fn sha256(&self) -> &str {
+        &self.sha256
+    }
+    pub fn is_rollback(&self) -> bool {
+        self.rollback.is_some()
+    }
+    pub fn replaces_current(&self) -> bool {
+        self.current.is_some()
+    }
+
+    pub fn confirm(self) -> io::Result<Option<PathBuf>> {
+        let action = match &self.rollback {
+            Some(id) => Action::Rollback(id),
+            None => Action::Install(&self.source, &self.sha256),
+        };
+        apply_checked(&self.prefix, action, Some(&self))
+    }
+}
+
 pub fn apply(prefix: &Path, action: Action<'_>) -> io::Result<Option<PathBuf>> {
+    apply_checked(prefix, action, None)
+}
+
+fn apply_checked(
+    prefix: &Path,
+    action: Action<'_>,
+    review: Option<&LocalReview>,
+) -> io::Result<Option<PathBuf>> {
     require(
         prefix.is_absolute() && !prefix.is_symlink(),
         "Choose an absolute private folder",
@@ -292,69 +398,80 @@ pub fn apply(prefix: &Path, action: Action<'_>) -> io::Result<Option<PathBuf>> {
     }
     let lock = prefix.join(".install-lock");
     fs::create_dir(&lock)?;
-    let result = (|| match action {
-        Action::Verify => verify(&prefix.join("current")).map(|()| None),
-        Action::Uninstall => switch(&prefix, None),
-        Action::Rollback(id) => {
+    let result = (|| {
+        if let Some(review) = review {
             require(
-                id.strip_prefix("saved-")
-                    .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())),
-                "Invalid saved ID",
+                prefix == review.prefix && current_receipt(&prefix)? == review.current,
+                "Installation changed. Review again.",
             )?;
-            switch(&prefix, Some(&prefix.join(id)))
-        }
-        Action::Install(archive, expected) => {
-            let name = expected_name()?;
-            require(
-                archive.file_name().and_then(|n| n.to_str()) == Some(name)
-                    && expected.len() == 64
-                    && expected.bytes().all(|b| b.is_ascii_hexdigit()),
-                "Wrong archive name or digest",
-            )?;
-            let meta = archive.symlink_metadata()?;
-            require(meta.is_file() && meta.len() <= MAX, "Invalid local archive")?;
-            let stage = prefix.join(format!(".stage-{}", stamp()?));
-            fs::create_dir(&stage)?;
-            let result = (|| {
-                let local = stage.join(name);
-                let mut copy = fs::File::create_new(&local)?;
-                let bytes = io::copy(&mut fs::File::open(archive)?.take(MAX + 1), &mut copy)?;
-                drop(copy);
+            if review.is_rollback() {
+                folder(&review.source)?;
                 require(
-                    bytes == meta.len() && digest(&local)?.eq_ignore_ascii_case(expected),
-                    "Archive checksum mismatch",
+                    digest(&review.source.join("receipt.json"))? == review.sha256,
+                    "Saved version changed. Review again.",
                 )?;
-                #[cfg(windows)]
-                let native = crate::native_tool_path(&local);
-                #[cfg(windows)]
-                let listing_archive = native.as_path();
-                #[cfg(not(windows))]
-                let listing_archive = local.as_path();
-                let path = listing_archive
-                    .to_str()
-                    .ok_or_else(|| io::Error::other("Invalid archive path"))?;
-                let program = if cfg!(windows) { "tar.exe" } else { "tar" };
-                validate_names(&output(program, &["-tf", path])?)?;
-                let payload = stage.join("payload");
-                fs::create_dir(&payload)?;
-                let mut budget = MAX;
-                for (i, &file) in FILES.iter().enumerate() {
-                    let dest = payload.join(file);
-                    extract(&local, file, &dest, &mut budget)?;
-                    #[cfg(unix)]
-                    if i < 2 {
-                        use std::os::unix::fs::PermissionsExt;
-                        fs::set_permissions(&dest, fs::Permissions::from_mode(0o755))?;
-                    }
+            }
+        }
+        match action {
+            Action::Verify => verify(&prefix.join("current")).map(|()| None),
+            Action::Uninstall => switch(&prefix, None),
+            Action::Rollback(id) => {
+                require(saved_id(id), "Invalid saved ID")?;
+                switch(&prefix, Some(&prefix.join(id)))
+            }
+            Action::Install(archive, expected) => {
+                let name = expected_name()?;
+                require(
+                    archive.file_name().and_then(|n| n.to_str()) == Some(name)
+                        && expected.len() == 64
+                        && expected.bytes().all(|b| b.is_ascii_hexdigit()),
+                    "Wrong archive name or digest",
+                )?;
+                let meta = archive.symlink_metadata()?;
+                require(meta.is_file() && meta.len() <= MAX, "Invalid local archive")?;
+                let stage = prefix.join(format!(".stage-{}", stamp()?));
+                fs::create_dir(&stage)?;
+                let result = (|| {
+                    let local = stage.join(name);
+                    let mut copy = fs::File::create_new(&local)?;
+                    let bytes = io::copy(&mut fs::File::open(archive)?.take(MAX + 1), &mut copy)?;
+                    drop(copy);
+                    require(
+                        bytes == meta.len() && digest(&local)?.eq_ignore_ascii_case(expected),
+                        "Archive checksum mismatch",
+                    )?;
                     #[cfg(windows)]
-                    let _ = i;
-                }
-                let receipt = json!({"package":name,"sha256":expected.to_ascii_lowercase(),"files":hashes(&payload)?});
-                fs::write(payload.join("receipt.json"), serde_json::to_vec(&receipt)?)?;
-                switch(&prefix, Some(&payload))
-            })();
-            let _ = fs::remove_dir_all(stage);
-            result
+                    let native = crate::native_tool_path(&local);
+                    #[cfg(windows)]
+                    let listing_archive = native.as_path();
+                    #[cfg(not(windows))]
+                    let listing_archive = local.as_path();
+                    let path = listing_archive
+                        .to_str()
+                        .ok_or_else(|| io::Error::other("Invalid archive path"))?;
+                    let program = if cfg!(windows) { "tar.exe" } else { "tar" };
+                    validate_names(&output(program, &["-tf", path])?)?;
+                    let payload = stage.join("payload");
+                    fs::create_dir(&payload)?;
+                    let mut budget = MAX;
+                    for (i, &file) in FILES.iter().enumerate() {
+                        let dest = payload.join(file);
+                        extract(&local, file, &dest, &mut budget)?;
+                        #[cfg(unix)]
+                        if i < 2 {
+                            use std::os::unix::fs::PermissionsExt;
+                            fs::set_permissions(&dest, fs::Permissions::from_mode(0o755))?;
+                        }
+                        #[cfg(windows)]
+                        let _ = i;
+                    }
+                    let receipt = json!({"package":name,"sha256":expected.to_ascii_lowercase(),"files":hashes(&payload)?});
+                    fs::write(payload.join("receipt.json"), serde_json::to_vec(&receipt)?)?;
+                    switch(&prefix, Some(&payload))
+                })();
+                let _ = fs::remove_dir_all(stage);
+                result
+            }
         }
     })();
     let cleanup = fs::remove_dir(lock);

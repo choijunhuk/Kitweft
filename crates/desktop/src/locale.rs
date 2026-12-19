@@ -1824,6 +1824,50 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         ],
         "Use" => ["사용", "使用", "使用"],
         "Use in Services" => ["서비스에서 사용", "サービスで使用", "在服务中使用"],
+        "Choose app archive" => [
+            "앱 압축 파일 선택",
+            "アプリのアーカイブを選択",
+            "选择应用压缩包",
+        ],
+        "Choose saved version" => [
+            "이전 버전 폴더 선택",
+            "保存済みバージョンを選択",
+            "选择已保存版本",
+        ],
+        "Checking selected package…" => ["선택한 파일 확인 중…", "確認中…", "正在检查…"],
+        "Applying reviewed change…" => ["확인한 변경 적용 중…", "変更を適用中…", "正在应用更改…"],
+        "Installed files" => ["설치 위치", "インストール先", "安装位置"],
+        "Previous version" => ["이전 버전", "以前のバージョン", "先前版本"],
+        "Could not apply this change" => [
+            "변경을 적용하지 못했습니다",
+            "変更を適用できませんでした",
+            "无法应用更改",
+        ],
+        "Restore saved version" => ["이전 버전 복구", "以前のバージョンに戻す", "恢复先前版本"],
+        "Install local preview" => [
+            "로컬 프리뷰 설치",
+            "ローカルプレビューをインストール",
+            "安装本地预览版",
+        ],
+        "Receipt SHA-256" => [
+            "설치 기록 SHA-256",
+            "インストール記録 SHA-256",
+            "安装记录 SHA-256",
+        ],
+        "Archive SHA-256" => ["압축 파일 SHA-256", "アーカイブ SHA-256", "压缩包 SHA-256"],
+        "Close installed copies and services. The previous version will be saved." => [
+            "설치된 앱과 서비스를 종료하세요. 이전 버전은 보관됩니다.",
+            "インストール済みのアプリとサービスを終了してください。旧版は保存されます。",
+            "请关闭已安装的应用和服务。将保存旧版本。",
+        ],
+        "Confirm installation" => ["설치 확정", "インストールを確定", "确认安装"],
+        "Keep the matching .sha256 file beside your archive. Installation does not start the app." => {
+            [
+                "압축 파일과 .sha256 파일을 같은 폴더에 두세요. 설치 후 앱은 자동 실행되지 않습니다.",
+                "アーカイブと .sha256 を同じフォルダーに置いてください。自動起動はしません。",
+                "将压缩包和 .sha256 放在同一文件夹。安装后不会自动启动。",
+            ]
+        }
         "Verify archive" => ["아카이브 검증", "アーカイブを検証", "验证归档"],
         "Wait ready" => ["준비 완료 대기", "準備完了を待つ", "等待就绪"],
         "Clear backup base" => ["기준 백업 해제", "基準を解除", "清除基准备份"],
