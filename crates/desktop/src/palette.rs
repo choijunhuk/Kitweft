@@ -77,23 +77,63 @@ impl Destination {
     }
 }
 
+fn purpose(pane: Pane) -> (&'static str, &'static str) {
+    match pane {
+        Pane::Extensions => (
+            "Connect MCP servers or compare PNGs",
+            "Craft Anything Figma Docker Unity Blender Godot REA plugin",
+        ),
+        Pane::Usage => ("Check tokens, costs and budget limits", "quota spending"),
+        Pane::Providers => (
+            "Choose an AI and review a message",
+            "Gemini Claude Antigravity agy Ollama Aider OpenCode chat",
+        ),
+        Pane::Control => ("Assign roles and review blocked tasks", "team parallel"),
+        Pane::Recovery => (
+            "Resume work and reopen saved conversations",
+            "Codex restore sessions",
+        ),
+        Pane::Permissions => ("Manage project access and data sharing", "security privacy"),
+        Pane::Monitor => ("Find running services and ports", "PID localhost"),
+        Pane::Backups => ("Save or restore settings and history", "WebDAV sync"),
+        Pane::Remote => (
+            "Review pull requests, issues and CI",
+            "pull request PR issue clone",
+        ),
+        Pane::Projects => ("Find favorites or create a project", "favorite archive"),
+        Pane::Source => ("Review changes and stage files", "Git diff stage commit"),
+        _ => ("", ""),
+    }
+}
+
 fn choices(query: &str, recent: &[PathBuf]) -> Vec<Destination> {
     let mut results = Vec::new();
     let projects = query.trim_start().strip_prefix('@');
     if projects.is_none() {
-        results.extend(
-            TOOLS
-                .iter()
-                .copied()
-                .filter(|(_, name)| matches(query, name, locale::tr(name)))
-                .map(|(p, n)| Destination::Tool(p, n)),
-        );
+        let mut related = Vec::new();
+        for &(pane, name) in TOOLS {
+            if query.is_empty() || matches(query, name, locale::tr(name)) {
+                results.push(Destination::Tool(pane, name));
+                continue;
+            }
+            let (hint, keywords) = purpose(pane);
+            if !hint.is_empty()
+                && matches(
+                    query,
+                    &format!("{name} {hint} {keywords}"),
+                    &format!("{} {}", locale::tr(name), locale::tr(hint)),
+                )
+            {
+                related.push(Destination::Tool(pane, name));
+            }
+        }
         if matches(query, "Search project", locale::tr("Search project")) {
             results.push(Destination::Search);
         }
         if matches(query, "Services", locale::tr("Services")) {
             results.push(Destination::Services);
         }
+        results.extend(related);
     }
     results.extend(
         recent
@@ -471,7 +511,14 @@ impl Workspace {
             results = results.child(locale::tr("No matching tools"));
         }
         for (index, target) in matches.into_iter().enumerate() {
-            let title = target.title();
+            let mut title = target.title();
+            if let Destination::Tool(pane, _) = &target {
+                let (hint, _) = purpose(*pane);
+                if !hint.is_empty() {
+                    title.push_str(" · ");
+                    title.push_str(locale::tr(hint));
+                }
+            }
             let category = locale::tr(target.category());
             let status = locale::tr(target.status());
             results = results.child(
@@ -571,6 +618,36 @@ mod tests {
         assert_eq!(choices("@ 서울 web", &[a]).len(), 1);
         assert_eq!(selected(&[], None), None);
     }
+    #[test]
+    fn task_terms_find_one_tool_and_respect_project_only_search() {
+        use super::{Destination, Pane, choices};
+        assert!(matches!(
+            choices("Services", &[]).first(),
+            Some(Destination::Services)
+        ));
+        assert!(matches!(
+            choices("History", &[]).first(),
+            Some(Destination::Tool(Pane::History, _))
+        ));
+        for (query, expected) in [
+            ("MCP", Pane::Extensions),
+            ("Craft PNG", Pane::Extensions),
+            ("Ollama", Pane::Providers),
+            ("agy", Pane::Providers),
+            ("tokens budget", Pane::Usage),
+            ("Git diff", Pane::Source),
+            ("WebDAV", Pane::Backups),
+            ("Codex resume", Pane::Recovery),
+        ] {
+            let found = choices(query, &[]);
+            assert!(
+                matches!(found.as_slice(),[Destination::Tool(pane,_)] if *pane==expected),
+                "{query}"
+            );
+            assert!(choices(&format!("@{query}"), &[]).is_empty());
+        }
+    }
+
     #[test]
     fn mixed_language_terms_and_unique_destinations() {
         use super::{TOOLS, matches};

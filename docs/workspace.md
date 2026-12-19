@@ -12,7 +12,7 @@ Open **Project overview** from the toolbar or Commands. **Trust & inspect Git** 
 
 Use Tab and Shift+Tab to move between controls. Press Enter on a focused button to activate it. The language button cycles through English, Korean, Japanese and Simplified Chinese. The first launch follows the system language when supported. Some status messages and tool output remain in English.
 
-Press Cmd+K on macOS or Ctrl+K on Windows and Linux to search **Commands** by English or translated names. Escape closes the search. In Projects, **Parent** links a folder to another project. Clear the value to unlink it. The visible project list refreshes every 30 seconds, or every two minutes in low-resource mode.
+Press Cmd+K on macOS or Ctrl+K on Windows and Linux to search **Commands** by English or translated names. Try `MCP`, `compare PNG`, `budget` or `Ollama` to find the relevant panel without starting a tool. Escape closes the search. In Projects, **Parent** links a folder to another project. Clear the value to unlink it. The visible project list refreshes every 30 seconds, or every two minutes in low-resource mode.
 
 In Commands, use `#` to filter open files, terminals, services and mission roles in this window. The explorer sidebar shows pending approvals and interrupted work first. Switching to a terminal never runs its command again.
 

@@ -223,6 +223,61 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         return english;
     }
     let values = match english {
+        "Connect MCP servers or compare PNGs" => [
+            "MCP 서버 연결과 PNG 비교",
+            "MCP サーバー接続と PNG 比較",
+            "连接 MCP 服务器或比较 PNG",
+        ],
+        "Check tokens, costs and budget limits" => [
+            "토큰 사용량, 비용 및 예산 한도 확인",
+            "トークン使用量・料金・予算上限を確認",
+            "查看令牌、费用和预算上限",
+        ],
+        "Choose an AI and review a message" => [
+            "AI 선택 및 대화 전송 검토",
+            "AI を選んで送信内容を確認",
+            "选择 AI 并检查消息",
+        ],
+        "Assign roles and review blocked tasks" => [
+            "역할 배정 및 차단된 작업 확인",
+            "役割の割り当てと停止したタスクの確認",
+            "分配角色并查看阻塞任务",
+        ],
+        "Resume work and reopen saved conversations" => [
+            "작업 복귀 및 저장한 대화 다시 열기",
+            "作業再開と保存済み会話の復元",
+            "恢复工作并打开已保存的会话",
+        ],
+        "Manage project access and data sharing" => [
+            "프로젝트 접근 권한 및 외부 전송 관리",
+            "プロジェクトのアクセス権限と外部送信を管理",
+            "管理项目权限和数据共享",
+        ],
+        "Find running services and ports" => [
+            "실행 중인 서비스와 포트 찾기",
+            "実行中のサービスとポートを検索",
+            "查找运行中的服务和端口",
+        ],
+        "Save or restore settings and history" => [
+            "설정 및 기록 백업과 복원",
+            "設定と履歴のバックアップと復元",
+            "备份或恢复设置和历史记录",
+        ],
+        "Review pull requests, issues and CI" => [
+            "PR과 이슈 및 CI 확인",
+            "プルリクエスト、課題、CI を確認",
+            "查看拉取请求、议题和 CI",
+        ],
+        "Find favorites or create a project" => [
+            "즐겨찾기 검색과 새 프로젝트 만들기",
+            "お気に入りの検索とプロジェクト作成",
+            "查找收藏或创建项目",
+        ],
+        "Review changes and stage files" => [
+            "변경 사항 검토 및 파일 스테이징",
+            "変更を確認してファイルをステージ",
+            "检查更改并暂存文件",
+        ],
         "Explorer left" => ["왼쪽 탐색기", "左のエクスプローラー", "左侧文件栏"],
         "Explorer right" => ["오른쪽 탐색기", "右のエクスプローラー", "右侧文件栏"],
         "Compact" => ["좁은 탐색기", "コンパクト", "紧凑模式"],

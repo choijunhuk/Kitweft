@@ -1542,7 +1542,11 @@ impl Notebook {
                     let program=std::env::current_exe().unwrap();
                     let text=serde_json::json!({"mcpServers":{"Example":{"command":program,"args":["--stdio"]},"Private":{"command":program,"headers":{"Authorization":"fixture-private"}}}}).to_string();
                     std::fs::write(&config,&text).unwrap();
-                    handle.update(cx,|s,_,cx|s.show_tool(Pane::Extensions,cx)).unwrap();
+                    handle.update(cx,|s,w,cx|{
+                        s.fixture_jump("MCP",w,cx);
+                        assert!(s.pane==Pane::Extensions);
+                        assert!(!s.extensions.read(cx).busy() && !s.extensions.read(cx).reviewing());
+                    }).unwrap();
                     for step in 0..14{
                         handle.update(cx,|s,_,cx|{
                             if matches!(step,11|13) {
