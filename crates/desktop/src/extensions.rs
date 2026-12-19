@@ -571,13 +571,7 @@ impl Extensions {
             let _ = this.update(cx, |s, cx| {
                 s.busy = false;
                 match result {
-                    Ok(Ok(Some(paths))) => match paths.try_into() {
-                        Ok(pair) => s.preview_check(index, false, Some(pair), cx),
-                        Err(_) => {
-                            s.message =
-                                super::locale::tr("Select exactly two PNGs in this project").into()
-                        }
-                    },
+                    Ok(Ok(Some(paths))) => s.review_png_selection(index, paths, cx),
                     Ok(Err(e)) => s.message = e.to_string(),
                     _ => {}
                 }
@@ -585,6 +579,20 @@ impl Extensions {
             });
         })
         .detach();
+    }
+
+    fn review_png_selection(&mut self, index: usize, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        if self.busy || self.capturing || self.selected != Some(index) {
+            return;
+        }
+        self.plan = None;
+        match paths.try_into() {
+            Ok(pair) => self.preview_check(index, false, Some(pair), cx),
+            Err(_) => {
+                self.message = super::locale::tr("Select exactly two PNGs in this project").into()
+            }
+        }
+        cx.notify();
     }
 
     fn preview_discovery(&mut self, index: usize, mcp: bool, cx: &mut Context<Self>) {
@@ -1978,6 +1986,63 @@ impl Extensions {
             }
         }
     }
+    #[cfg(target_os = "macos")]
+    pub(super) fn fixture_png_selection(&mut self, step: usize, cx: &mut Context<Self>) {
+        let index = self
+            .tools
+            .iter()
+            .position(|tool| tool.kind == Kind::CraftAnything)
+            .unwrap();
+        let paths = vec![self.root.join("before.png"), self.root.join("after.png")];
+        let activity = || activity::recent(&self.root).unwrap();
+        match step {
+            0 => {
+                self.choose(index, cx);
+                self.review_png_selection(index, vec![paths[0].clone()], cx);
+                assert!(self.plan.is_none() && !self.busy);
+                self.review_png_selection(index, paths, cx);
+            }
+            1 => {
+                assert!(self.plan.as_ref().unwrap().is_pixel_comparison());
+                self.cancel_launch(cx);
+                self.launch(cx);
+                assert!(activity::recent(&self.root).unwrap().is_empty());
+                self.review_png_selection(index, paths, cx);
+            }
+            2 | 4 => {
+                let plan = self.plan.as_ref().expect(&self.message);
+                assert!(plan.is_pixel_comparison());
+                assert_eq!(
+                    kitweft_core::updates::digest(&plan.executable).unwrap(),
+                    "169d93455a28abafdf906a7e43184becea27dd8060dbd849e6c4ea92d5a1b7d2"
+                );
+                if step == 2 {
+                    std::fs::copy(&paths[0], &paths[1]).unwrap();
+                }
+                self.launch(cx);
+            }
+            3 => {
+                let rows = activity();
+                assert_eq!(rows.len(), 1);
+                assert!(rows[0].ends_with("PNG comparison · blocked before launch"));
+                let home = PathBuf::from(std::env::var_os("HOME").unwrap());
+                std::fs::copy(home.join("after.png"), &paths[1]).unwrap();
+                self.review_png_selection(index, paths, cx);
+            }
+            _ => {
+                assert!(
+                    self.message.contains("239487 / 4464640"),
+                    "{}",
+                    self.message
+                );
+                let rows = activity();
+                assert_eq!(rows.len(), 2);
+                assert!(rows[0].ends_with("PNG comparison · report received"));
+                assert!(self.plan.is_none());
+            }
+        }
+    }
+
     pub(super) fn check_cancelled_launch(&mut self, cx: &mut Context<Self>) {
         assert!(self.plan.is_some());
         self.cancel_launch(cx);

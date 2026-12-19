@@ -1508,6 +1508,35 @@ impl Notebook {
                     }).unwrap();
                     return;
                 }
+                #[cfg(target_os="macos")]
+                if std::env::var_os("KITWEFT_TEST_CRAFT_PNG_ONLY").is_some() {
+                    let home=std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+                    assert_eq!(home.file_name().unwrap(),"kw-craft-test-home");
+                    assert!(!home.join(".kitweft/usage.sqlite").exists());
+                    let root=path.parent().unwrap();
+                    for name in ["before.png","after.png"] {
+                        std::fs::copy(home.join(name),root.join(name)).unwrap();
+                    }
+                    handle.update(cx,|s,_,cx|s.show_tool(Pane::Extensions,cx)).unwrap();
+                    for step in 0..6 {
+                        handle.update(cx,|s,_,cx|s.extensions.update(cx,|p,cx|p.fixture_png_selection(step,cx))).unwrap();
+                        let until=std::time::Instant::now()+std::time::Duration::from_secs(25);
+                        while handle.update(cx,|s,_,cx|s.extensions.read(cx).busy()).unwrap(){
+                            assert!(std::time::Instant::now()<until);
+                            cx.background_executor().timer(std::time::Duration::from_millis(40)).await;
+                        }
+                        cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
+                    }
+                    for name in ["before.png","after.png"] {
+                        assert_eq!(std::fs::read(home.join(name)).unwrap(),std::fs::read(root.join(name)).unwrap());
+                    }
+                    handle.update(cx,|s,w,_|{
+                        std::fs::remove_dir_all(&s.root).unwrap();
+                        println!("PASS PNG selection, cancellation, changed-file rejection, one completed comparison and unchanged originals");
+                        w.remove_window();
+                    }).unwrap();
+                    return;
+                }
                 if std::env::var_os("KITWEFT_TEST_MCP_IMPORT_ONLY").is_some() {
                     let config=path.with_file_name(".mcp.json");
                     let program=std::env::current_exe().unwrap();
