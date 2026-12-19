@@ -177,14 +177,15 @@ impl Notebook {
                     }).unwrap();
                     return;
                 }
-                #[cfg(target_os="macos")]
-                if std::env::var_os("KITWEFT_TEST_LOCAL_INSTALL_ONLY").is_some() {
-                    let home=std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
-                    assert_eq!(home.file_name().unwrap(),"kw-install-window-home");
+                if let Some(archive)=std::env::var_os("KITWEFT_TEST_LOCAL_INSTALL_ONLY") {
+                    let archive=std::path::PathBuf::from(archive);
+                    let home=std::path::PathBuf::from(std::env::var_os("HOME").unwrap()).canonicalize().unwrap();
+                    assert!(home.file_name().unwrap().to_string_lossy().ends_with("-KITWEFT_TEST_LOCAL_INSTALL_ONLY"));
+                    assert_eq!(home,std::env::temp_dir().canonicalize().unwrap());
                     assert!(!home.join("KitweftPreview").exists());
                     handle.update(cx,|s,_,cx|s.show_tool(Pane::Updates,cx)).unwrap();
                     for step in 0..8 {
-                        handle.update(cx,|s,_,cx|s.updates.update(cx,|p,cx|p.fixture_package(step,&home,cx))).unwrap();
+                        handle.update(cx,|s,_,cx|s.updates.update(cx,|p,cx|p.fixture_package(step,&home,&archive,cx))).unwrap();
                         let deadline=std::time::Instant::now()+std::time::Duration::from_secs(40);
                         while handle.update(cx,|s,_,cx|s.updates.read(cx).busy()).unwrap() {
                             assert!(std::time::Instant::now()<deadline);
@@ -2116,8 +2117,6 @@ impl Notebook {
 }
 
 fn check_workspace_windows() {
-    use std::{env, fs, process::Command};
-    let exe = env::current_exe().unwrap();
     for (scenario, marker) in [
         (
             "KITWEFT_TEST_HOME_REQUEST_ONLY",
@@ -2140,42 +2139,59 @@ fn check_workspace_windows() {
             "PASS manual and project MCP digest preview, stale tool rejection, legacy pin upgrade and project file preservation",
         ),
     ] {
-        let home = env::temp_dir().join(format!("kw-home-{}-{scenario}", std::process::id()));
-        fs::create_dir(&home).unwrap();
-        let mut child = Command::new(&exe);
-        for (name, _) in env::vars_os() {
-            if name.to_string_lossy().starts_with("KITWEFT_TEST_") {
-                child.env_remove(name);
-            }
-        }
-        if scenario == "KITWEFT_TEST_NO_GIT_ONLY" {
-            child.env("PATH", &home);
-        }
-        let result = child
-            .env("HOME", &home)
-            .env("USERPROFILE", &home)
-            .env("TMPDIR", &home)
-            .env("TMP", &home)
-            .env("TEMP", &home)
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env(scenario, "1")
-            .output();
-        fs::remove_dir_all(home).unwrap();
-        let output = result.unwrap();
-        assert!(
-            output.status.success()
-                && String::from_utf8_lossy(&output.stdout)
-                    .lines()
-                    .any(|line| line == marker),
-            "{scenario} failed ({})\n{}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
-        );
-        println!("{marker}");
+        check_window_scenario(scenario, "1".as_ref(), marker);
     }
 }
 
+fn check_window_scenario(scenario: &str, value: &std::ffi::OsStr, marker: &str) {
+    use std::{env, fs, process::Command};
+    let exe = env::current_exe().unwrap();
+    let home = env::temp_dir().join(format!("kw-home-{}-{scenario}", std::process::id()));
+    fs::create_dir(&home).unwrap();
+    let mut child = Command::new(exe);
+    for (name, _) in env::vars_os() {
+        if name.to_string_lossy().starts_with("KITWEFT_TEST_") {
+            child.env_remove(name);
+        }
+    }
+    if scenario == "KITWEFT_TEST_NO_GIT_ONLY" {
+        child.env("PATH", &home);
+    }
+    let result = child
+        .env("HOME", &home)
+        .env("USERPROFILE", &home)
+        .env("TMPDIR", &home)
+        .env("TMP", &home)
+        .env("TEMP", &home)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(scenario, value)
+        .output();
+    fs::remove_dir_all(home).unwrap();
+    let output = result.unwrap();
+    assert!(
+        output.status.success()
+            && String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .any(|line| line == marker),
+        "{scenario} failed ({})\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    println!("{marker}");
+}
+
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--install-check")) {
+        let archive =
+            std::path::absolute(std::env::args_os().nth(2).expect("Expected an archive")).unwrap();
+        assert_eq!(std::env::args_os().count(), 3);
+        check_window_scenario(
+            "KITWEFT_TEST_LOCAL_INSTALL_ONLY",
+            archive.as_os_str(),
+            "PASS isolated desktop install, cancel, replace, rollback, receipt",
+        );
+        return;
+    }
     if matches!(
         std::env::args().nth(1).as_deref(),
         Some("--home-checks" | "--workspace-checks")

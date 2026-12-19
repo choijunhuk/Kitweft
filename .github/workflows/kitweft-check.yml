@@ -46,6 +46,14 @@ jobs:
         run: |
           shopt -s nullglob
           cargo xtask verify-package target/packages/Kitweft-*-preview.{zip,tar.gz}
+      - name: Check desktop installation review, cancellation and rollback
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          shopt -s nullglob
+          runner=()
+          if [[ "$RUNNER_OS" == Linux ]]; then runner=(xvfb-run -a); fi
+          "${runner[@]}" cargo test --locked -p kitweft-desktop --features window-test --test window -- --install-check "$PWD"/target/packages/Kitweft-*-preview.{zip,tar.gz}
       - name: Check installed Linux window on an isolated display
         if: runner.os == 'Linux'
         timeout-minutes: 2

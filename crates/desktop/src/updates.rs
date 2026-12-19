@@ -645,17 +645,18 @@ impl Render for Updates {
     }
 }
 
-#[cfg(all(test, feature = "window-test", target_os = "macos"))]
+#[cfg(all(test, feature = "window-test"))]
 impl Updates {
     #[allow(dead_code)] // Called by the separate native window test harness.
     pub(super) fn fixture_package(
         &mut self,
         step: usize,
         home: &std::path::Path,
+        archive: &std::path::Path,
         cx: &mut Context<Self>,
     ) {
         let prefix = home.join("KitweftPreview");
-        let path = home.join("Kitweft-macos-universal-preview.zip");
+        let path = archive.to_owned();
         match step {
             0 => self.review_package(path, false, cx),
             1 => {
