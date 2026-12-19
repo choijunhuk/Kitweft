@@ -6,6 +6,11 @@
 
 ## 현재 검증 범위
 
+- 2026-12-19 · [프로젝트 창과 AI 작업 복구 프리뷰](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.5) · `4e223f9`. [세 OS 빌드와 실행 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50416779107), [공개 파일 재설치 및 창 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50418839596) 통과. 공개 파일 9개를 바이트 단위로 대조했다. 병렬 AI 실행과 비용 집계는 모의 프로세스로 확인했다. Windows·Linux 물리 장치와 실계정 과금 검사는 별도다.
+- SHA-256 · macOS ZIP `b8a086a8f06e6d278997a6edd2235489d3a17f0e0c7b4a8293ead1ccddc8d02a`, Windows x64 ZIP `3303c56b7bbf3afadee76b34c0aa0d9a4345e278684b032ae6f0b4d896669792`, Linux x86_64 tar.gz `c3f91eec8b2d58cd8d6a0c12aaf0912c4aa8350d681831b0a17b4f41e758b17b`.
+
+## dev.4 검증
+
 - 2026-12-19 · [홈 개편 프리뷰 v0.1.0-dev.4](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.4) · `728630b`. [세 OS CI](https://github.com/choijunhuk/Kitweft/actions/runs/50406700974)와 [공개 Windows·Linux 파일 재설치 및 창 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50408497216) 통과. 공개 자산 9개를 원본과 대조했다. Apple Silicon에서 네 언어 설정으로 창을 열었다. 실계정 AI 요청과 Windows·Linux 물리 기기 검사는 포함하지 않았다.
 - SHA-256 · macOS ZIP `6dd0d83accd6983823776cccc1a4526c8b6fc1d77264f6b48489e0f066ecd5b0`, Windows x64 ZIP `8dbaf9432d1b6676a9209aaa3f90ae5bffb5bc421eaee239b323bc1303d68227`, Linux x86_64 tar.gz `0c32ab3913995a07de640b9d71a8c3acf1fb92325e28c4098607db4d62f97cdd`.
 
