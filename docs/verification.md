@@ -6,6 +6,11 @@
 
 ## 현재 검증 범위
 
+- 2026-12-19 · [MCP와 PNG 비교 프리뷰](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.6) · `4cb139d`. [세 OS 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50424495586)에서 홈 전송 확인, 다중 창, Git 없는 한글 편집·저장, 모델 선택, MCP 등록 검토를 각각 통과했다. 공개 자산 9개를 원본과 대조하고 [Windows·Linux 공개 파일을 다시 설치](https://github.com/choijunhuk/Kitweft/actions/runs/50426403538)했다. Apple Silicon Mac은 네 언어 창을 확인했다. 외부 CLI와 OS 파일 선택창은 이 CI 범위에 포함되지 않는다.
+- SHA-256 · macOS ZIP `2c96506e8d984acae74a257080ac268a110284fea344245473fc7fa47cb901d2`, Windows x64 ZIP `ee8c0ce5ad68078cfbaaa033b38f349aa68b2ef86b940529c18d35e104407a3f`, Linux x86_64 tar.gz `9cd6681beff1c1e577212b102ff6e74cb9cbe3cbad6bf9dc18d06d86999be170`.
+
+## dev.5 검증
+
 - 2026-12-19 · [프로젝트 창과 AI 작업 복구 프리뷰](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.5) · `4e223f9`. [세 OS 빌드와 실행 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50416779107), [공개 파일 재설치 및 창 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50418839596) 통과. 공개 파일 9개를 바이트 단위로 대조했다. 병렬 AI 실행과 비용 집계는 모의 프로세스로 확인했다. Windows·Linux 물리 장치와 실계정 과금 검사는 별도다.
 - SHA-256 · macOS ZIP `b8a086a8f06e6d278997a6edd2235489d3a17f0e0c7b4a8293ead1ccddc8d02a`, Windows x64 ZIP `3303c56b7bbf3afadee76b34c0aa0d9a4345e278684b032ae6f0b4d896669792`, Linux x86_64 tar.gz `c3f91eec8b2d58cd8d6a0c12aaf0912c4aa8350d681831b0a17b4f41e758b17b`.
 

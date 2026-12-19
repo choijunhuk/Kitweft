@@ -111,15 +111,15 @@ test('requires explicit release channel', () => {
 test('manual Mac preview links to the published asset and its release notes', () => {
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   const base='https://github.com/choijunhuk/Kitweft/releases/';
-  assert.ok(html.includes(base+'download/v0.1.0-dev.5/Kitweft-macos-universal-preview.zip'));
-  assert.ok(html.includes(base+'tag/v0.1.0-dev.5'));
+  assert.ok(html.includes(base+'download/v0.1.0-dev.6/Kitweft-macos-universal-preview.zip'));
+  assert.ok(html.includes(base+'tag/v0.1.0-dev.6'));
   assert.ok(html.includes('data-text="previewWarning"'));
 });
 
 test('manual preview links pair each native archive with its checksum outside channel selection', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   for (const name of ['Kitweft-windows-x64-preview.zip', 'Kitweft-linux-x86_64-preview.tar.gz']) {
-    const url = 'https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.5/'+name;
+    const url = 'https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/'+name;
     for (const suffix of ['', '.sha256']) assert.ok(html.includes('href="'+url+suffix+'"'));
   }
   for (const copy of Object.values(COPY)) assert.match(copy.manualPreview, /GitHub/);
