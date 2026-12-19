@@ -51,6 +51,8 @@ fn check() -> io::Result<()> {
             "--test",
             "mission_providers",
             "--test",
+            "parallel_mission",
+            "--test",
             "workspace",
             "--test",
             "policy",
