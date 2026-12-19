@@ -1191,6 +1191,30 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "保留未知并停止后续",
         ],
         "LFS status" => ["LFS 상태", "LFS の状態", "LFS 状态"],
+        "Run comparison" => ["비교 실행", "比較を実行", "开始比较"],
+        "Start and list tools" => [
+            "서버 실행 후 목록 조회",
+            "起動して一覧を取得",
+            "启动并列出工具",
+        ],
+        "Check features" => ["기능 확인", "機能を確認", "检查功能"],
+        "Starts the server to list tools only. No tool is called. The request is logged locally." => {
+            [
+                "서버를 실행해 도구 목록만 조회합니다. 개별 도구는 호출하지 않으며 요청 기록은 이 기기에 남습니다.",
+                "サーバーを起動し一覧だけを取得します。ツールは呼び出さず、リクエストはこの端末に記録されます。",
+                "启动服务器，仅获取工具列表。不调用工具，请求记录保留在本机。",
+            ]
+        }
+        "Runs the program to check its available features." => [
+            "프로그램을 실행해 지원하는 기능을 확인합니다.",
+            "プログラムを起動して対応機能を確認します。",
+            "运行程序以检查支持的功能。",
+        ],
+        "Review the executable and arguments before running." => [
+            "실행할 프로그램과 옵션을 확인하세요.",
+            "実行するプログラムと引数を確認してください。",
+            "请检查将要运行的程序和参数。",
+        ],
         "Launch now" => ["지금 실행", "今すぐ起動", "立即启动"],
         "Load" => ["불러오기", "読み込む", "加载"],
         "Load .gitignore" => [
@@ -1890,6 +1914,11 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "두 PNG를 확인하세요. Craft Anything에 임시 사본을 전달합니다.",
             "PNG を確認してください。Craft Anything に一時コピーを渡します。",
             "请确认两张 PNG。将向 Craft Anything 提供临时副本。",
+        ],
+        "Cancelled. No program was started." => [
+            "취소했습니다. 프로그램은 실행되지 않았습니다.",
+            "キャンセルしました。プログラムは起動していません。",
+            "已取消，未启动程序。",
         ],
         "Choose executable" => ["실행 파일 선택", "実行ファイルを選択", "选择可执行文件"],
         "Optional arguments · one per line or a JSON array" => [

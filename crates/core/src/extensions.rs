@@ -120,6 +120,9 @@ impl Plan {
     pub fn target_id(&self) -> i64 {
         crate::usage::project_id(&self.executable)
     }
+    pub fn is_mcp_discovery(&self) -> bool {
+        self.discovery == Discovery::Mcp
+    }
     pub fn is_pixel_comparison(&self) -> bool {
         self.pixels.is_some()
     }

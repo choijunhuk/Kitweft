@@ -542,7 +542,7 @@ impl Extensions {
         };
         self.plan = match extensions::prepare(&self.root, tool, self.input.read(cx).value()) {
             Ok(plan) => {
-                self.message = "Review the exact executable and arguments below".into();
+                self.message.clear();
                 Some(plan)
             }
             Err(error) => {
@@ -628,9 +628,7 @@ impl Extensions {
                 } else {
                     match result {
                         Ok(plan) => {
-                            s.message = if plan.is_pixel_comparison() {
-                                super::locale::tr("Review both PNGs. Craft Anything will receive temporary copies.").into()
-                            } else { "Review local discovery. No tools will be called or recorded.".into() };
+                            s.message.clear();
                             s.plan = Some(plan);
                         }
                         Err(e) => s.message = e.to_string(),
@@ -642,6 +640,13 @@ impl Extensions {
         .detach();
         cx.notify();
     }
+    fn cancel_launch(&mut self, cx: &mut Context<Self>) {
+        self.plan = None;
+        self.origin = Origin::Direct;
+        self.message = super::locale::tr("Cancelled. No program was started.").into();
+        cx.notify();
+    }
+
     fn launch(&mut self, cx: &mut Context<Self>) {
         if self.busy {
             return;
@@ -1154,6 +1159,87 @@ impl Extensions {
 
 impl Render for Extensions {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(plan) = &self.plan {
+            let (explanation, action) = if plan.is_pixel_comparison() {
+                (
+                    "Review both PNGs. Craft Anything will receive temporary copies.",
+                    "Run comparison",
+                )
+            } else if plan.is_mcp_discovery() {
+                (
+                    "Starts the server to list tools only. No tool is called. The request is logged locally.",
+                    "Start and list tools",
+                )
+            } else if plan.is_discovery() {
+                (
+                    "Runs the program to check its available features.",
+                    "Check features",
+                )
+            } else {
+                (
+                    "Review the executable and arguments before running.",
+                    "Launch now",
+                )
+            };
+            return div()
+                .id("launch-review")
+                .size_full()
+                .overflow_y_scroll()
+                .p_6()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(
+                    div()
+                        .text_lg()
+                        .text_color(rgb(MINT))
+                        .child(super::locale::tr("Confirm external process")),
+                )
+                .child(
+                    div()
+                        .text_color(rgb(MUTED))
+                        .child(super::locale::tr(explanation)),
+                )
+                .child(format!(
+                    "{} · {} · {:016x}",
+                    super::locale::tr(if self.origin == Origin::Workflow {
+                        "Workflow"
+                    } else {
+                        "User"
+                    }),
+                    plan.name,
+                    plan.target_id()
+                ))
+                .child(
+                    div()
+                        .flex_none()
+                        .p_3()
+                        .border_1()
+                        .border_color(rgb(EDGE))
+                        .rounded_md()
+                        .font_family(if cfg!(target_os = "macos") {
+                            "Menlo"
+                        } else {
+                            "monospace"
+                        })
+                        .text_sm()
+                        .child(plan.summary.clone()),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_none()
+                        .gap_2()
+                        .child(
+                            button("Cancel")
+                                .on_click(cx.listener(|panel, _, _, cx| panel.cancel_launch(cx))),
+                        )
+                        .child(
+                            button(action)
+                                .on_click(cx.listener(|panel, _, _, cx| panel.launch(cx))),
+                        ),
+                );
+        }
         let mut page = div()
             .id("extensions")
             .size_full()
@@ -1502,42 +1588,6 @@ impl Render for Extensions {
                         )
                     },
                 );
-        }
-        if let Some(plan) = &self.plan {
-            page = page.child(
-                div()
-                    .id("launch-review")
-                    .p_3()
-                    .border_1()
-                    .border_color(rgb(MINT))
-                    .child(
-                        div()
-                            .text_color(rgb(MINT))
-                            .child(super::locale::tr("Confirm external process")),
-                    )
-                    .child(format!(
-                        "{} · {:016x}",
-                        if self.origin == Origin::Workflow {
-                            "Workflow"
-                        } else {
-                            "User"
-                        },
-                        plan.target_id()
-                    ))
-                    .child(
-                        div()
-                            .font_family(if cfg!(target_os = "macos") {
-                                "Menlo"
-                            } else {
-                                "monospace"
-                            })
-                            .child(plan.summary.clone()),
-                    )
-                    .child(
-                        button("Launch now")
-                            .on_click(cx.listener(|panel, _, _, cx| panel.launch(cx))),
-                    ),
-            );
         }
         page.when(!self.capturing,|page|page.child(self.figma_panel(cx))).child(
             div()
@@ -1928,6 +1978,13 @@ impl Extensions {
             }
         }
     }
+    pub(super) fn check_cancelled_launch(&mut self, cx: &mut Context<Self>) {
+        assert!(self.plan.is_some());
+        self.cancel_launch(cx);
+        self.launch(cx);
+        assert!(self.plan.is_none() && !self.busy && self.origin == Origin::Direct);
+    }
+
     pub(super) fn test_registration_step(&mut self, step: u8, cx: &mut Context<Self>) {
         match step {
             0 => {
@@ -2059,7 +2116,9 @@ impl Extensions {
                 );
                 assert!(self.plan.is_none() && self.registration.is_none());
                 assert!(extensions::prepare(&self.root, tool, "").is_err());
+                self.preview_discovery(self.selected.unwrap(), true, cx);
             }
+            13 => self.check_cancelled_launch(cx),
             _ => {
                 assert!(
                     self.plan
