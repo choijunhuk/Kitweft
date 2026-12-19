@@ -3,6 +3,7 @@ pub mod desktop {
     include!("../src/main.rs");
 
     pub fn check() {
+        let no_git = std::env::var_os("KITWEFT_TEST_NO_GIT_ONLY").is_some();
         let guide = std::env::var_os("KITWEFT_TEST_GUIDE_ONLY").is_some();
         let root = if guide {
             std::env::temp_dir().join("orbit-notes")
@@ -14,15 +15,19 @@ pub mod desktop {
         let root = root.canonicalize().unwrap();
         let path = root.join("example.txt");
         std::fs::write(&path, "Alpha\r\n한글\r\n").unwrap();
-        assert!(
-            std::process::Command::new("git")
-                .arg("init")
-                .arg("-q")
-                .arg(&root)
-                .status()
-                .unwrap()
-                .success()
-        );
+        if no_git {
+            std::fs::create_dir(root.join(".git")).unwrap();
+        } else {
+            assert!(
+                std::process::Command::new("git")
+                    .arg("init")
+                    .arg("-q")
+                    .arg(&root)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        }
         if guide {
             std::fs::remove_file(&path).unwrap();
             std::fs::create_dir(root.join("src")).unwrap();
@@ -270,6 +275,28 @@ impl Notebook {
                         assert_eq!(s.providers.read(cx).home_draft().read(cx).value(),"Changed");
                         std::fs::remove_dir_all(&s.root).unwrap();
                         println!("PASS home draft survives repeated review without sending");
+                        w.remove_window();
+                    }).unwrap();
+                    return;
+                }
+                if no_git {
+                    let deadline=std::time::Instant::now()+std::time::Duration::from_secs(8);
+                    while handle.update(cx,|s,_,_|s.folder_scan.is_some()).unwrap() {
+                        assert!(std::time::Instant::now()<deadline);
+                        cx.background_executor().timer(std::time::Duration::from_millis(30)).await;
+                    }
+                    cx.background_executor().timer(std::time::Duration::from_millis(750)).await;
+                    handle.update(cx,|s,w,cx|{
+                        assert!(s.git_missing && !s.git_available);
+                        s.open_file(path.clone(),w,cx);
+                        s.input.update(cx,|editor,cx|editor.replace_text_in_range(Some(0..5),"오프라인",w,cx));
+                        s.save(cx);
+                        assert_eq!(std::fs::read_to_string(&path).unwrap(),"오프라인\r\n한글\r\n");
+                        s.close_active(w,cx);
+                        s.open_file(path.clone(),w,cx);
+                        assert_eq!(s.input.read(cx).value(),"오프라인\r\n한글\r\n");
+                        std::fs::remove_dir_all(&s.root).unwrap();
+                        println!("PASS missing Git preserves Korean editing and save");
                         w.remove_window();
                     }).unwrap();
                     return;
@@ -2078,6 +2105,10 @@ fn check_workspace_windows() {
             "PASS independent project window preserves unsent draft without sharing it",
         ),
         (
+            "KITWEFT_TEST_NO_GIT_ONLY",
+            "PASS missing Git preserves Korean editing and save",
+        ),
+        (
             "KITWEFT_TEST_MODEL_ONLY",
             "PASS model picker, draft protection, no generation",
         ),
@@ -2093,6 +2124,9 @@ fn check_workspace_windows() {
             if name.to_string_lossy().starts_with("KITWEFT_TEST_") {
                 child.env_remove(name);
             }
+        }
+        if scenario == "KITWEFT_TEST_NO_GIT_ONLY" {
+            child.env("PATH", &home);
         }
         let result = child
             .env("HOME", &home)

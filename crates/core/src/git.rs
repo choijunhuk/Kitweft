@@ -2,6 +2,16 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Check PATH without starting Git or reading repository configuration.
+pub fn installed(root: &Path) -> bool {
+    executable(root).is_some()
+}
+
+fn executable(root: &Path) -> Option<PathBuf> {
+    let root = root.canonicalize().ok()?;
+    crate::environment::find_tool(&root, "git", &std::env::var_os("PATH")?)
+}
+
 pub(crate) fn require_visible_index(root: &Path) -> Result<(), String> {
     // -v lowercases assume-unchanged entries. S denotes skip-worktree.
     let rows = run_bytes(root, &["ls-files", "-v", "-z"])?;
@@ -19,7 +29,10 @@ fn run_bytes<S: AsRef<OsStr>>(root: &Path, args: &[S]) -> Result<Vec<u8>, String
     if !root.join(".git").exists() {
         return Err("Git repository root is not selected".into());
     }
-    let output = Command::new("git")
+    let program = executable(root).ok_or(
+        "Git not found. Install Git from https://git-scm.com/downloads and restart Kitweft.",
+    )?;
+    let output = Command::new(program)
         .args(["--no-pager", "-c", "core.fsmonitor=false"])
         .arg("-C")
         .arg(root)
@@ -239,6 +252,26 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn detection_skips_workspace_programs_and_handles_missing_git() {
+        let base = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("kw-git-detect-{}", std::process::id()));
+        fs::create_dir(&base).unwrap();
+        let root = base.join("workspace");
+        fs::create_dir(&root).unwrap();
+        let name = format!("git{}", std::env::consts::EXE_SUFFIX);
+        let search = std::env::join_paths([root.as_path(), base.as_path()]).unwrap();
+        let find = || crate::environment::find_tool(&root, "git", &search);
+        assert!(find().is_none());
+        fs::copy(std::env::current_exe().unwrap(), root.join(&name)).unwrap();
+        assert!(find().is_none());
+        fs::rename(root.join(&name), base.join(&name)).unwrap();
+        assert_eq!(find(), Some(base.join(&name)));
+        fs::remove_dir_all(base).unwrap();
+    }
 
     fn git(root: &Path, args: &[&str]) -> String {
         let output = Command::new("git")

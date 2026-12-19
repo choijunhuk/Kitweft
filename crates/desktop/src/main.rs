@@ -233,6 +233,7 @@ struct Workspace {
     recent_load: Option<Task<()>>,
     git_summary: Option<home::GitOverview>,
     git_available: bool,
+    git_missing: bool,
     harness_status: String,
     harness_busy: bool,
     auto_budget: Option<Task<()>>,
@@ -473,6 +474,7 @@ impl Workspace {
             recent_load: None,
             git_summary: None,
             git_available: false,
+            git_missing: false,
             harness_status: String::new(),
             harness_busy: false,
             auto_budget: None,
@@ -1186,6 +1188,7 @@ impl Workspace {
                     )
                 },
             )
+            .when(self.git_missing, |page|page.child(self.git_setup(cx)))
             .child(self.attention(cx))
             .child(
                 div().flex().child(
@@ -1265,9 +1268,11 @@ impl Workspace {
                 .mt_4()
                 .text_sm()
                 .text_color(rgb(MUTED))
-                .child(locale::tr(
-                    "Select a file to edit. Git runs only when you choose Trust & inspect Git.",
-                )),
+                .child(locale::tr(if self.git_available {
+                    "Select a file to edit. Git runs only when you choose Trust & inspect Git."
+                } else {
+                    "Select a file to edit."
+                })),
         )
     }
 
@@ -1280,8 +1285,14 @@ impl Workspace {
                 return Err(std::io::Error::other("Outside workspace"));
             }
             let listing = project::listing(&path)?;
-            let info = (initial || path == root)
-                .then(|| (root.join(".git").exists(), project::describe(&root)));
+            let info = (initial || path == root).then(|| {
+                let repo = root.join(".git").exists();
+                (
+                    repo,
+                    repo && !git::installed(&root),
+                    project::describe(&root),
+                )
+            });
             Ok((path, listing, info))
         });
         // Replacing this task drops the callback for the previous navigation.
@@ -1291,9 +1302,10 @@ impl Workspace {
                 s.folder_scan = None;
                 match result {
                     Ok((folder, listing, info)) => {
-                        if let Some((git, stack)) = info {
-                            s.git_available = git;
-                            if !git {
+                        if let Some((git, missing, stack)) = info {
+                            s.git_available = git && !missing;
+                            s.git_missing = missing;
+                            if !s.git_available {
                                 s.git_summary = None;
                             }
                             s.stack_label = stack;

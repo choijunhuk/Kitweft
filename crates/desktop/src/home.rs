@@ -34,6 +34,32 @@ impl GitOverview {
 }
 
 impl Workspace {
+    pub(super) fn git_setup(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .p_3()
+            .rounded_md()
+            .bg(rgb(0x17222e))
+            .child(locale::tr(
+                "Git was not found. You can still edit and save files.",
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(button("Git installation guide").on_click(
+                        cx.listener(|_, _, _, cx| cx.open_url("https://git-scm.com/downloads")),
+                    ))
+                    .child(
+                        button("Check Git again")
+                            .on_click(cx.listener(|s, _, _, cx| s.browse(s.root.clone(), cx))),
+                    ),
+            )
+    }
+
     pub(super) fn project_overview(&self, cx: &mut Context<Self>) -> impl IntoElement {
         use locale::tr;
         let title = |key| {
@@ -123,6 +149,8 @@ impl Workspace {
                     }
                 }
             }
+        } else if self.git_missing {
+            page = page.child(self.git_setup(cx));
         } else {
             page = page.child(tr("No Git repository detected"));
         }

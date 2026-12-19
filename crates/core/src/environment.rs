@@ -943,19 +943,30 @@ fn version_word<'a>(tool: &str, word: &'a str) -> Option<&'a str> {
 }
 
 fn tool_version(root: &Path, name: &str, args: &[&str]) -> Option<String> {
-    let executable = std::env::split_paths(&std::env::var_os("PATH")?)
+    let executable =
+        find_tool(root, name, &std::env::var_os("PATH")?).or_else(|| system_java(name, root))?;
+    tool_version_at(&executable, name, args)
+}
+
+pub(crate) fn find_tool(root: &Path, name: &str, search: &std::ffi::OsStr) -> Option<PathBuf> {
+    let binary = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(search)
         .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join(name))
+        .map(|dir| dir.join(&binary))
         .find_map(|candidate| {
             let path = candidate.canonicalize().ok()?;
-            if path.is_file() && !path.starts_with(root) && !macos_stub(&candidate, name) {
-                Some(candidate)
-            } else {
-                None
+            if !path.is_file() || path.starts_with(root) || macos_stub(&path, name) {
+                return None;
             }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                if path.metadata().ok()?.permissions().mode() & 0o111 == 0 {
+                    return None;
+                }
+            }
+            Some(candidate)
         })
-        .or_else(|| system_java(name, root))?;
-    tool_version_at(&executable, name, args)
 }
 
 fn shim_version(name: &str) -> bool {

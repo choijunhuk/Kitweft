@@ -997,6 +997,18 @@ fn localized(english: &'static str, language: Language) -> &'static str {
         ],
         "Review interrupted task" => ["중단된 작업 보기", "中断したタスクを見る", "查看中断的任务"],
         "Blocked or interrupted" => ["차단·중단", "ブロック・中断", "受阻或中断"],
+        "Git was not found. You can still edit and save files." => [
+            "Git을 찾지 못했습니다. 파일 편집과 저장은 계속할 수 있습니다.",
+            "Git が見つかりません。ファイルの編集と保存は引き続き可能です。",
+            "未找到 Git。仍可编辑和保存文件。",
+        ],
+        "Select a file to edit." => [
+            "편집할 파일을 선택하세요.",
+            "編集するファイルを選択してください。",
+            "请选择要编辑的文件。",
+        ],
+        "Git installation guide" => ["Git 설치 안내", "Git インストールガイド", "Git 安装指南"],
+        "Check Git again" => ["Git 다시 찾기", "Git を再検出", "重新检测 Git"],
         "Git status not checked" => ["Git 상태 미확인", "Git の状態は未確認", "尚未检查 Git 状态"],
         "Last local Git check" => [
             "최근 로컬 Git 확인",
