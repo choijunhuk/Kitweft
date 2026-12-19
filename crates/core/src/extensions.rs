@@ -442,6 +442,21 @@ fn config_value(bytes: &[u8]) -> io::Result<Value> {
         unique_settings(bytes)
     }
 }
+// Generic manifests cannot represent discovery-only permissions or executable pins.
+fn ensure_general_tool(data: &Value, name: &str) -> io::Result<()> {
+    if data["tools"].as_array().into_iter().flatten().any(|entry| {
+        entry["name"]
+            .as_str()
+            .is_some_and(|n| n.trim().eq_ignore_ascii_case(name))
+            && (entry.get("source").is_some() || entry.get("executableSha256").is_some())
+    }) {
+        return Err(io::Error::other(
+            "MCP registration is protected. Review its digest or remove it explicitly.",
+        ));
+    }
+    Ok(())
+}
+
 fn read_config(file: &Path) -> io::Result<Vec<(String, PathBuf, Vec<String>)>> {
     tools_in(&config_value(&config_bytes(file)?)?)
 }
@@ -588,6 +603,9 @@ fn register_tool(
     let previous = config_bytes(file)?;
     let mut data = config_value(&previous)?;
     let tools = tools_in(&data)?;
+    if pin.is_none() {
+        ensure_general_tool(&data, name)?;
+    }
     if tools.iter().any(|(existing, _, _)| {
         existing == name || (pin.is_some() && existing.eq_ignore_ascii_case(name))
     }) || tools.len() == MAX_TOOLS
@@ -640,7 +658,14 @@ pub fn discover(workspace: &Path, file: &Path) -> io::Result<Vec<Tool>> {
                 match entry["source"].as_str() {
                     Some("project-mcp") => Kind::ProjectMcp(arguments, digest),
                     Some("manual-mcp") => Kind::ManualMcp(arguments, digest),
-                    _ => Kind::Custom(arguments),
+                    None if entry.get("source").is_none() && digest.is_none() => {
+                        Kind::Custom(arguments)
+                    }
+                    _ => {
+                        return Err(io::Error::other(
+                            "Unsupported tool source or orphaned MCP digest",
+                        ));
+                    }
                 }
             },
         });
@@ -1633,6 +1658,39 @@ echo '{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"fixture"}]}}'
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
+    fn general_tools_cannot_replace_or_export_mcp_registrations() {
+        let (root, settings, program) = fixture();
+        let source = root.join("adapter.json");
+        let export = root.join("export.json");
+        let manifest = json!({"schema":1,"name":"Server","publisher":"Local","version":"1","executable":program,"arguments":["--stdio"],"unsigned":true});
+        fs::write(&source, manifest.to_string()).unwrap();
+        let old = preview_import(&source, &settings, &root).unwrap();
+        fs::create_dir(settings.parent().unwrap()).unwrap();
+        for origin in ["project-mcp", "manual-mcp"] {
+            let data = json!({"version":1,"tools":[{"name":"Server","source":origin,"executable":program,"arguments":["--stdio"],"publisher":"Local","declaredVersion":"1"}]});
+            let bytes = data.to_string();
+            fs::write(&settings, &bytes).unwrap();
+            assert!(preview_import(&source, &settings, &root).is_err());
+            assert!(export_manifest(&settings, "Server", &export).is_err());
+            assert!(!export.exists());
+            assert!(register(&settings, &root, "server", &program, &[]).is_err());
+            let mut alias = manifest.clone();
+            alias["name"] = json!("server");
+            fs::write(&source, alias.to_string()).unwrap();
+            assert!(preview_import(&source, &settings, &root).is_err());
+            fs::write(&source, manifest.to_string()).unwrap();
+            assert_eq!(fs::read_to_string(&settings).unwrap(), bytes);
+        }
+        assert!(apply_import(old, &settings).is_err());
+        let damaged = json!({"version":1,"tools":[{"name":"Server","executable":program,"arguments":[],"executableSha256":"abc"}]});
+        fs::write(&settings, damaged.to_string()).unwrap();
+        assert!(discover(&root, &settings).is_err());
+        unregister(&settings, "Server").unwrap();
+        assert!(preview_import(&source, &settings, &root).is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn declarative_manifest_import_update_and_export_require_review() {
         let (root, settings, program) = fixture();
         let source = root.join("adapter.json");
@@ -2015,7 +2073,9 @@ fn parse_import(source: &Path, settings: &Path, workspace: &Path) -> io::Result<
     let resolved_executable = executable(Path::new(program), &workspace)?;
     let executable = PathBuf::from(program);
     let settings_bytes = config_bytes(settings)?;
-    let registered = tools_in(&config_value(&settings_bytes)?)?;
+    let settings_data = config_value(&settings_bytes)?;
+    let registered = tools_in(&settings_data)?;
+    ensure_general_tool(&settings_data, name)?;
     let current = registered.iter().find(|(existing, _, _)| existing == name);
     Ok(ImportPlan {
         signature: None,
@@ -2060,6 +2120,7 @@ pub fn export_manifest(settings: &Path, name: &str, destination: &Path) -> io::R
     }
     let data = config_value(&config_bytes(settings)?)?;
     let rows = tools_in(&data)?;
+    ensure_general_tool(&data, name)?;
     let (_, path, args) = rows
         .iter()
         .find(|(registered, _, _)| registered == name)
