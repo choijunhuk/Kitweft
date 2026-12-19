@@ -36,7 +36,38 @@ Run the desktop executable with `--version` to identify the build. Use `--third-
 
 ## Local installation and recovery
 
-For a local build, use the standalone Rust installer. Build it with `cargo build --locked --release -p kitweft-core --bin kitweft-install` or use a matching prebuilt executable. No Python or Rust installation is needed to run the binary. It calls system archive and checksum utilities and checks signatures on macOS. Use a separately trusted SHA-256 value. A digest beside an untrusted download cannot prove who published it. The helper is intended for local builds only. It does not configure login items, start the application, or change OS security settings.
+The portable archive works without an installer. For verification and rollback, download the optional command-line helper for your platform and its matching archive. Keep both in the same folder. The helper does not download the app. Verify both files against independently trusted hashes before running anything. The Windows and Linux helpers are unsigned.
+
+- [macOS](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/kitweft-install) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/kitweft-install.sha256)
+- [Windows x64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/kitweft-install-windows-x64.exe) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/kitweft-install-windows-x64.exe.sha256)
+- [Linux x86_64](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/kitweft-install-linux-x86_64) · [SHA-256](https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/kitweft-install-linux-x86_64.sha256)
+
+From that folder, use an absolute destination that you own. Replace `EXPECTED_DIGEST` with the verified **archive** SHA-256, not the installer's hash.
+
+**Windows PowerShell**
+
+```powershell
+.\kitweft-install-windows-x64.exe --prefix "$env:LOCALAPPDATA\KitweftPreview" install "$PWD\Kitweft-windows-x64-preview.zip" --sha256 EXPECTED_DIGEST
+.\kitweft-install-windows-x64.exe --prefix "$env:LOCALAPPDATA\KitweftPreview" verify
+```
+
+**Linux**
+
+```sh
+chmod u+x ./kitweft-install-linux-x86_64
+./kitweft-install-linux-x86_64 --prefix "$HOME/KitweftPreview" install "$PWD/Kitweft-linux-x86_64-preview.tar.gz" --sha256 EXPECTED_DIGEST
+./kitweft-install-linux-x86_64 --prefix "$HOME/KitweftPreview" verify
+```
+
+**macOS**
+
+```sh
+chmod u+x ./kitweft-install
+./kitweft-install --prefix "$HOME/KitweftPreview" install "$PWD/Kitweft-macos-universal-preview.zip" --sha256 EXPECTED_DIGEST
+./kitweft-install --prefix "$HOME/KitweftPreview" verify
+```
+
+For a local build, use the standalone Rust installer. Build it with `cargo build --locked --release -p kitweft-core --bin kitweft-install` or use a matching prebuilt executable. No Python or Rust installation is needed to run the binary. It calls system archive and checksum utilities and checks signatures on macOS. Use a separately trusted SHA-256 value. A digest beside an untrusted download cannot prove who published it. It does not configure login items, start the application, or change OS security settings.
 
 ```sh
 target/release/kitweft-install --prefix "$HOME/KitweftPreview" install ARCHIVE --sha256 EXPECTED_DIGEST

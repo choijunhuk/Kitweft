@@ -6,6 +6,9 @@
 
 ## 현재 검증 범위
 
+- 2026-12-19 · dev.6 공개 자산에 Windows x64와 Linux x86_64용 Rust 명령줄 설치기와 체크섬을 추가해 총 13개가 됐다. [Windows 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50426785175/job/155590206210)와 [Linux 재검사](https://github.com/choijunhuk/Kitweft/actions/runs/50427921842)에서 저장소 체크아웃이나 Rust 빌드 없이 공개 설치기와 앱 압축 파일을 받아 검증·설치·제거·복구·재검증했다. 첫 Linux PowerShell 검사는 10분 후 취소됐고 원인은 미확정이다. macOS에서도 공개 설치기로 같은 절차를 통과했다.
+- 설치기 SHA-256 · Windows x64 `fcc87d1406297ec643721573ed156fb4bf01eb88853d9ba0158d4ea82359431b`, Linux x86_64 `3622f122ed037407b361ab87efaac3f4d250050c382942e3571c6273904e649c`.
+
 - 2026-12-19 · [MCP와 PNG 비교 프리뷰](https://github.com/choijunhuk/Kitweft/releases/tag/v0.1.0-dev.6) · `4cb139d`. [세 OS 검사](https://github.com/choijunhuk/Kitweft/actions/runs/50424495586)에서 홈 전송 확인, 다중 창, Git 없는 한글 편집·저장, 모델 선택, MCP 등록 검토를 각각 통과했다. 공개 자산 9개를 원본과 대조하고 [Windows·Linux 공개 파일을 다시 설치](https://github.com/choijunhuk/Kitweft/actions/runs/50426403538)했다. Apple Silicon Mac은 네 언어 창을 확인했다. 외부 CLI와 OS 파일 선택창은 이 CI 범위에 포함되지 않는다.
 - SHA-256 · macOS ZIP `2c96506e8d984acae74a257080ac268a110284fea344245473fc7fa47cb901d2`, Windows x64 ZIP `ee8c0ce5ad68078cfbaaa033b38f349aa68b2ef86b940529c18d35e104407a3f`, Linux x86_64 tar.gz `9cd6681beff1c1e577212b102ff6e74cb9cbe3cbad6bf9dc18d06d86999be170`.
 

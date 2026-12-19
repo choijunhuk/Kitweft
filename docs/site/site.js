@@ -1,5 +1,8 @@
 const COPY = {
   "en": {
+    "installerTitle": "Optional command-line installers",
+    "installerHelp": "For verification and rollback, download the helper and the app archive for your system. Portable use needs only the archive.",
+    "installerGuide": "Installation and recovery",
     "previewZip": "Download for Mac",
     "manualPreview": "Unsigned Windows and Linux previews. Tested on GitHub runners only. Use a test project and keep OS protections enabled.",
     "previewWarning": "Apple Silicon · Not notarized. macOS may block launch.",
@@ -60,6 +63,9 @@ const COPY = {
     "channelsLabel": "Other platforms and channels"
   },
   "ko": {
+    "installerTitle": "선택 사항 · 명령줄 설치기",
+    "installerHelp": "설치 검증과 이전 버전 복구를 원하면 운영체제에 맞는 설치기와 앱 압축 파일을 함께 받으세요. 압축만 풀어 사용할 수도 있습니다.",
+    "installerGuide": "설치 및 복구 방법",
     "previewZip": "Mac용 다운로드",
     "manualPreview": "Windows와 Linux는 GitHub 러너에서만 검증한 미서명 프리뷰입니다. OS 보안 설정을 유지하고 테스트 프로젝트에서 사용하세요.",
     "previewWarning": "Apple Silicon 전용 · Apple 공증이 없어 실행이 차단될 수 있습니다.",
@@ -120,6 +126,9 @@ const COPY = {
     "channelsLabel": "다른 플랫폼과 업데이트 채널"
   },
   "ja": {
+    "installerTitle": "任意のコマンドラインインストーラー",
+    "installerHelp": "検証と復元にはインストーラーとアプリのアーカイブが必要です。展開するだけでも使用できます。",
+    "installerGuide": "インストールと復元",
     "previewZip": "Mac 版を入手",
     "manualPreview": "Windows と Linux は GitHub ランナーのみで確認した未署名版です。OS の保護を有効にしたままテスト用プロジェクトでお試しください。",
     "previewWarning": "Apple Silicon 向け · Apple 未公証のため起動が制限される場合があります。",
@@ -180,6 +189,9 @@ const COPY = {
     "channelsLabel": "他の環境とチャンネル"
   },
   "zh": {
+    "installerTitle": "可选命令行安装程序",
+    "installerHelp": "如需验证与回滚，请下载安装程序和对应系统的应用压缩包。也可只解压使用。",
+    "installerGuide": "安装与恢复",
     "previewZip": "下载 Mac 版",
     "manualPreview": "Windows 和 Linux 预览版未签名，仅在 GitHub 运行器上测试。请保持系统安全设置并使用测试项目。",
     "previewWarning": "适用于 Apple Silicon · 未经 Apple 公证，macOS 可能阻止启动。",

@@ -118,7 +118,7 @@ test('manual Mac preview links to the published asset and its release notes', ()
 
 test('manual preview links pair each native archive with its checksum outside channel selection', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  for (const name of ['Kitweft-windows-x64-preview.zip', 'Kitweft-linux-x86_64-preview.tar.gz']) {
+  for (const name of ['Kitweft-windows-x64-preview.zip', 'Kitweft-linux-x86_64-preview.tar.gz', 'kitweft-install', 'kitweft-install-linux-x86_64', 'kitweft-install-windows-x64.exe']) {
     const url = 'https://github.com/choijunhuk/Kitweft/releases/download/v0.1.0-dev.6/'+name;
     for (const suffix of ['', '.sha256']) assert.ok(html.includes('href="'+url+suffix+'"'));
   }
