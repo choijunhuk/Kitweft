@@ -1868,6 +1868,15 @@ fn localized(english: &'static str, language: Language) -> &'static str {
                 "将压缩包和 .sha256 放在同一文件夹。安装后不会自动启动。",
             ]
         }
+        "Settings checkpoint" => ["설정 백업", "設定のバックアップ", "设置备份"],
+        "Not included" => ["백업 제외", "対象外", "不包含"],
+        "Apply without backup" => ["백업 없이 적용", "バックアップせずに適用", "不备份直接应用"],
+        "Back up and apply" => ["백업 후 적용", "バックアップして適用", "备份并应用"],
+        "No settings files to back up." => [
+            "백업할 설정 파일이 없습니다.",
+            "バックアップ対象の設定ファイルはありません。",
+            "没有需要备份的设置文件。",
+        ],
         "Verify archive" => ["아카이브 검증", "アーカイブを検証", "验证归档"],
         "Wait ready" => ["준비 완료 대기", "準備完了を待つ", "等待就绪"],
         "Clear backup base" => ["기준 백업 해제", "基準を解除", "清除基准备份"],

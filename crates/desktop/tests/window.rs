@@ -184,7 +184,7 @@ impl Notebook {
                     assert_eq!(home,std::env::temp_dir().canonicalize().unwrap());
                     assert!(!home.join("KitweftPreview").exists());
                     handle.update(cx,|s,_,cx|s.show_tool(Pane::Updates,cx)).unwrap();
-                    for step in 0..8 {
+                    for step in 0..10 {
                         handle.update(cx,|s,_,cx|s.updates.update(cx,|p,cx|p.fixture_package(step,&home,&archive,cx))).unwrap();
                         let deadline=std::time::Instant::now()+std::time::Duration::from_secs(40);
                         while handle.update(cx,|s,_,cx|s.updates.read(cx).busy()).unwrap() {
@@ -196,7 +196,7 @@ impl Notebook {
                     }
                     handle.update(cx,|s,w,_|{
                         std::fs::remove_dir_all(&s.root).unwrap();
-                        println!("PASS isolated desktop install, cancel, replace, rollback, receipt");
+                        println!("PASS isolated desktop install, cancel, stale settings, checkpoint, replace, rollback, receipt");
                         w.remove_window();
                     }).unwrap();
                     return;
@@ -2188,7 +2188,7 @@ fn main() {
         check_window_scenario(
             "KITWEFT_TEST_LOCAL_INSTALL_ONLY",
             archive.as_os_str(),
-            "PASS isolated desktop install, cancel, replace, rollback, receipt",
+            "PASS isolated desktop install, cancel, stale settings, checkpoint, replace, rollback, receipt",
         );
         return;
     }

@@ -470,6 +470,18 @@ fn small_json(
     Ok(Some((value, hash)))
 }
 pub fn eligibility(settings: &Path) -> io::Result<Eligibility> {
+    let review = inspect_settings(settings)?;
+    if review.included.is_empty() {
+        return Err(io::Error::other("No supported local settings to back up"));
+    }
+    Ok(review)
+}
+
+/// A fresh installation has no checkpoint candidates but must still validate existing formats.
+pub fn inspect_settings(settings: &Path) -> io::Result<Eligibility> {
+    if settings.is_symlink() {
+        return Err(io::Error::other("Settings directory cannot be a link"));
+    }
     let mut included = Vec::new();
     let mut stamps = Vec::new();
     for (name, limit) in DATA_FILES {
@@ -522,9 +534,6 @@ pub fn eligibility(settings: &Path) -> io::Result<Eligibility> {
             included.push(name);
         }
     }
-    if included.is_empty() {
-        return Err(io::Error::other("No supported local settings to back up"));
-    }
     Ok(Eligibility {
         included,
         stamps,
@@ -560,6 +569,22 @@ pub fn checkpoint(settings: &Path, reviewed: &Eligibility) -> io::Result<Checkpo
 #[cfg(test)]
 mod checkpoint_tests {
     use super::*;
+    #[test]
+    fn installation_allows_empty_settings_but_rejects_newer_or_changed_data() {
+        let dir = std::env::temp_dir().join(format!("kw-empty-review-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let empty = inspect_settings(&dir).unwrap();
+        assert!(empty.included.is_empty());
+        assert!(eligibility(&dir).is_err());
+        fs::write(dir.join("extensions.json"), r#"{"version":1,"tools":[]}"#).unwrap();
+        let tools = inspect_settings(&dir).unwrap();
+        assert_ne!(empty, tools);
+        assert!(tools.included.is_empty());
+        fs::write(dir.join("extensions.json"), r#"{"version":2,"tools":[]}"#).unwrap();
+        assert!(inspect_settings(&dir).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn supports_older_settings_and_preserves_previous_on_failure() {
         let root = std::env::temp_dir().join(format!("kw-update-data-{}", std::process::id()));

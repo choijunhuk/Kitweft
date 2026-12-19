@@ -16,7 +16,7 @@ pub struct Updates {
     recovery: Option<updates::RecoveryPlan>,
     channel: Channel,
     reviewed: Option<updates::Eligibility>,
-    installation: Option<LocalReview>,
+    installation: Option<(LocalReview, updates::Eligibility)>,
     busy: bool,
     status: String,
 }
@@ -370,11 +370,13 @@ impl Updates {
                 .filter(|p| p.is_absolute())
                 .ok_or_else(|| std::io::Error::other("Missing user directory"))?;
             let prefix = home.canonicalize()?.join("KitweftPreview");
-            if rollback {
-                LocalReview::rollback(&prefix, &source)
+            let plan = if rollback {
+                LocalReview::rollback(&prefix, &source)?
             } else {
-                LocalReview::install(&prefix, &source, channel)
-            }
+                LocalReview::install(&prefix, &source, channel)?
+            };
+            let data = updates::inspect_settings(&kitweft_core::usage::Ledger::settings_dir()?)?;
+            Ok::<_, std::io::Error>((plan, data))
         });
         cx.spawn(async move |this, cx| {
             let result = job.await;
@@ -400,21 +402,31 @@ impl Updates {
         cx.notify();
     }
 
-    fn confirm_package(&mut self, cx: &mut Context<Self>) {
+    fn confirm_package(&mut self, backup: bool, cx: &mut Context<Self>) {
         if self.busy {
             return;
         }
-        let Some(plan) = self.installation.take() else {
+        let Some((plan, data)) = self.installation.take() else {
             return;
         };
         let active = plan.prefix().join("current");
         self.busy = true;
         self.status = tr("Applying reviewed change…").into();
-        let job = cx
-            .background_executor()
-            .spawn(async move { plan.confirm() });
+        let job = cx.background_executor().spawn(async move {
+            let mut checkpoint = None;
+            let result = (|| {
+                let settings = kitweft_core::usage::Ledger::settings_dir()?;
+                if backup {
+                    checkpoint = Some(updates::checkpoint(&settings, &data)?.id);
+                } else if updates::inspect_settings(&settings)? != data {
+                    return Err(std::io::Error::other("Settings changed. Review again."));
+                }
+                plan.confirm()
+            })();
+            (result, checkpoint)
+        });
         cx.spawn(async move |this, cx| {
-            let result = job.await;
+            let (result, checkpoint) = job.await;
             let _ = this.update(cx, |s, cx| {
                 s.busy = false;
                 s.status = match result {
@@ -431,6 +443,14 @@ impl Updates {
                     }
                     Err(e) => format!("{} · {e}", tr("Could not apply this change")),
                 };
+                if let Some(id) = checkpoint {
+                    s.status
+                        .push_str(&format!("\n{} · {id}", tr("Settings checkpoint")));
+                    if !s.snapshot.read(cx).is_composing() && s.snapshot.read(cx).value().is_empty()
+                    {
+                        s.snapshot.update(cx, |field, cx| field.set(id, cx));
+                    }
+                }
                 cx.notify();
             });
         })
@@ -477,7 +497,7 @@ impl Updates {
 }
 impl Render for Updates {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if let Some(review) = &self.installation {
+        if let Some((review, data)) = &self.installation {
             return div()
                 .id("install-review")
                 .size_full()
@@ -519,21 +539,46 @@ impl Render for Updates {
                         "Close installed copies and services. The previous version will be saved.",
                     ))
                 })
+                .when(!data.included.is_empty(), |d| {
+                    d.child(format!(
+                        "{} · {}",
+                        tr("Settings checkpoint"),
+                        data.included.join(", ")
+                    ))
+                    .child(format!(
+                        "{} · {}",
+                        tr("Not included"),
+                        data.excluded.join(", ")
+                    ))
+                })
+                .when(data.included.is_empty(), |d| {
+                    d.child(tr("No settings files to back up."))
+                })
                 .child(
                     div()
                         .flex()
                         .gap_2()
+                        .flex_wrap()
                         .child(button("Cancel").on_click(cx.listener(|s, _, _, cx| {
                             s.cancel_package(cx);
                         })))
                         .child(
-                            button(if review.is_rollback() {
+                            button(if !data.included.is_empty() {
+                                "Apply without backup"
+                            } else if review.is_rollback() {
                                 "Confirm rollback"
                             } else {
                                 "Confirm installation"
                             })
-                            .on_click(cx.listener(|s, _, _, cx| s.confirm_package(cx))),
-                        ),
+                            .on_click(cx.listener(|s, _, _, cx| s.confirm_package(false, cx))),
+                        )
+                        .when(!data.included.is_empty(), |d| {
+                            d.child(
+                                button("Back up and apply").bg(rgb(0x275447)).on_click(
+                                    cx.listener(|s, _, _, cx| s.confirm_package(true, cx)),
+                                ),
+                            )
+                        }),
                 );
         }
         let mut channels = div().flex().gap_2();
@@ -661,25 +706,54 @@ impl Updates {
             0 => self.review_package(path, false, cx),
             1 => {
                 assert_eq!(
-                    self.installation.as_ref().expect(&self.status).prefix(),
+                    self.installation.as_ref().expect(&self.status).0.prefix(),
                     prefix
                 );
                 self.cancel_package(cx);
-                self.confirm_package(cx);
+                self.confirm_package(false, cx);
                 assert!(!prefix.exists() && !self.busy);
                 self.review_package(path, false, cx);
             }
-            2 | 4 | 6 => {
-                let review = self.installation.as_ref().expect(&self.status);
-                assert_eq!(review.is_rollback(), step == 6);
-                assert_eq!(review.replaces_current(), step != 2);
-                self.confirm_package(cx);
+            4 => {
+                assert!(self.installation.is_some());
+                std::fs::write(home.join(".kitweft/groups.json"), "{ }").unwrap();
+                self.confirm_package(false, cx);
             }
-            3 => {
+            5 => {
+                assert!(self.status.contains("Settings changed"), "{}", self.status);
+                assert!(self.snapshot.read(cx).value().is_empty());
+                assert!(
+                    !std::fs::read_dir(&prefix)
+                        .unwrap()
+                        .flatten()
+                        .any(|item| item.file_name().to_string_lossy().starts_with("saved-"))
+                );
                 updates::installer::apply(&prefix, updates::installer::Action::Verify).unwrap();
                 self.review_package(path, false, cx);
             }
-            5 => {
+            2 | 6 | 8 => {
+                let (review, data) = self.installation.as_ref().expect(&self.status);
+                assert_eq!(review.is_rollback(), step == 8);
+                assert_eq!(review.replaces_current(), step != 2);
+                if step == 6 {
+                    assert!(data.included.contains(&"groups.json"));
+                }
+                self.confirm_package(step == 6, cx);
+            }
+            3 => {
+                std::fs::create_dir_all(home.join(".kitweft")).unwrap();
+                std::fs::write(home.join(".kitweft/groups.json"), "{}").unwrap();
+                updates::installer::apply(&prefix, updates::installer::Action::Verify).unwrap();
+                self.review_package(path, false, cx);
+            }
+            7 => {
+                let id = self.snapshot.read(cx).value();
+                assert!(!id.is_empty(), "{}", self.status);
+                assert!(
+                    home.join(".kitweft/backups")
+                        .join(format!("{id}.json"))
+                        .is_file()
+                );
                 let saved = std::fs::read_dir(prefix)
                     .unwrap()
                     .flatten()

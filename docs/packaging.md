@@ -38,7 +38,9 @@ Run the desktop executable with `--version` to identify the build. Use `--third-
 
 ### Desktop controls in the source build
 
-The published dev.6 app predates these controls. In a newer source build, start a portable copy outside `KitweftPreview`, close the installed copy and stop supervised services. Keep the archive and its original `.sha256` sidecar together. Open **All tools → Updates → Choose app archive**. Check the source, destination, and SHA-256 against a trusted release before selecting **Confirm installation**. Cancel leaves the installation unchanged. The app neither launches the installed copy nor migrates your data.
+The published dev.6 app predates these controls. In a newer source build, start a portable copy outside `KitweftPreview`, close the installed copy and stop supervised services. Keep the archive and its original `.sha256` sidecar together. Open **All tools → Updates → Choose app archive**. Check the source, destination, and SHA-256 against a trusted release before selecting **Confirm installation**. If supported settings are present, review the listed files and choose **Back up and apply** or **Apply without backup**. The checkpoint covers supported project metadata, groups and the last workspace, not extensions, usage, transcripts, indexes or credentials. A changed settings file invalidates the review. The backup option stops before installation if the checkpoint fails. A successful checkpoint ID remains available even if installation fails.
+
+Cancel leaves the installation unchanged. The app neither launches the installed copy nor migrates your data.
 
 The active copy is in `KitweftPreview/current` under your home folder. Replacing a verified copy retains its folder as `saved-…`. Use **Choose saved version** to select that folder, inspect the receipt digest and select **Confirm rollback**. A changed installation or modified rollback receipt invalidates review. Keep a separate backup of user data. Restoring application files does not restore settings.
 
