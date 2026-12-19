@@ -45,6 +45,40 @@ pub struct Extensions {
     busy: bool,
 }
 
+fn literal_arguments(text: &str) -> std::io::Result<Vec<String>> {
+    let text = text.trim();
+    if text.starts_with(['[', '{', '"']) {
+        return serde_json::from_str(text).map_err(|_| {
+            std::io::Error::other(super::locale::tr(
+                "Use one argument per line or a JSON array of strings.",
+            ))
+        });
+    }
+    Ok(text
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect())
+}
+
+#[cfg(test)]
+#[::core::prelude::v1::test]
+fn registration_arguments_are_literal_and_never_expand_shell_syntax() {
+    assert!(literal_arguments("  ").unwrap().is_empty());
+    assert_eq!(
+        literal_arguments("--stdio\r\n\n/my folder/file\n$HOME").unwrap(),
+        ["--stdio", "/my folder/file", "$HOME"]
+    );
+    assert_eq!(
+        literal_arguments(r#"["--stdio","  spaced  ",""]"#).unwrap(),
+        ["--stdio", "  spaced  ", ""]
+    );
+    for invalid in ["[broken", "[1]", "{}", r#""--stdio""#] {
+        assert!(literal_arguments(invalid).is_err());
+    }
+}
+
 impl Extensions {
     pub fn new(root: PathBuf, cx: &mut Context<Self>) -> Self {
         let settings = extensions::settings_file();
@@ -599,6 +633,62 @@ impl Extensions {
         })
         .detach();
     }
+    fn pick_executable(&mut self, cx: &mut Context<Self>) {
+        let field = self.program.read(cx);
+        if self.busy || field.is_composing() {
+            return;
+        }
+        let before = field.value().to_owned();
+        let choice = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(super::locale::tr("Choose executable").into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let result = choice.await;
+            let _ = this.update(cx, |panel, cx| {
+                let field = panel.program.read(cx);
+                if panel.busy || field.is_composing() || field.value() != before {
+                    return;
+                }
+                match result {
+                    Ok(Ok(Some(paths))) if paths.len() == 1 => {
+                        let path = &paths[0];
+                        if let Some(value) = path
+                            .to_str()
+                            .filter(|s| path.is_absolute() && !s.chars().any(char::is_control))
+                        {
+                            panel
+                                .program
+                                .update(cx, |input, cx| input.set(value.to_owned(), cx));
+                            if panel.name.read(cx).value().is_empty()
+                                && !panel.name.read(cx).is_composing()
+                                && let Some(name) = path
+                                    .file_stem()
+                                    .and_then(|s| s.to_str())
+                                    .filter(|s| s.len() <= 80)
+                            {
+                                panel
+                                    .name
+                                    .update(cx, |input, cx| input.set(name.to_owned(), cx));
+                            }
+                            panel.plan = None;
+                            panel.proposal = None;
+                            panel.message.clear();
+                        } else {
+                            panel.message = super::locale::tr("Absolute executable path").into();
+                        }
+                    }
+                    Ok(Err(e)) => panel.message = e.to_string(),
+                    _ => return,
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn inspect_mcp(&mut self, cx: &mut Context<Self>) {
         if self.busy
             || self.program.read(cx).is_composing()
@@ -607,15 +697,17 @@ impl Extensions {
             return;
         }
         let program = PathBuf::from(self.program.read(cx).value());
-        let checked = serde_json::from_str::<Vec<String>>(self.arguments.read(cx).value())
-            .map_err(std::io::Error::other)
+        let checked = literal_arguments(self.arguments.read(cx).value())
             .and_then(|args| extensions::check_mcp(&self.root, &program, &args));
         self.message = match checked {
             Ok(path) => format!(
-                "Static checks passed · {} · no process started. Verify the publisher before running.",
+                "{} · {}",
+                super::locale::tr(
+                    "Static checks passed. Nothing ran. Verify the publisher before launch."
+                ),
                 path.display()
             ),
-            Err(e) => format!("MCP check blocked · {e}"),
+            Err(e) => format!("{} · {e}", super::locale::tr("MCP check blocked")),
         };
         self.plan = None;
         cx.notify();
@@ -636,10 +728,10 @@ impl Extensions {
         let Some(settings) = self.settings.as_ref() else {
             return;
         };
-        let args = match serde_json::from_str::<Vec<String>>(self.arguments.read(cx).value()) {
+        let args = match literal_arguments(self.arguments.read(cx).value()) {
             Ok(args) => args,
-            Err(_) => {
-                self.message = "Enter arguments as a JSON array of strings".into();
+            Err(error) => {
+                self.message = error.to_string();
                 cx.notify();
                 return;
             }
@@ -653,7 +745,20 @@ impl Extensions {
             PathBuf::from(self.program.read(cx).value()).as_path(),
             &args,
         ) {
-            Ok(()) => "Extension registered · choose Refresh".into(),
+            Ok(()) => {
+                let name = self.name.read(cx).value().trim().to_owned();
+                self.refresh(cx);
+                if let Some(index) = self
+                    .tools
+                    .iter()
+                    .position(|tool| tool.name == name && matches!(tool.kind, Kind::Custom(_)))
+                {
+                    self.choose(index, cx);
+                    super::locale::tr("Registered locally. Review MCP discovery separately.").into()
+                } else {
+                    self.message.clone()
+                }
+            }
             Err(error) => error.to_string(),
         };
         self.plan = None;
@@ -1342,7 +1447,8 @@ impl Render for Extensions {
         .child(
             div()
                 .text_color(rgb(MUTED))
-                .child(super::locale::tr("Absolute executable path")),
+                .flex().items_center().gap_2().child(super::locale::tr("Absolute executable path"))
+                .child(button("Choose executable").on_click(cx.listener(|s,_,_,cx|s.pick_executable(cx)))),
         )
         .child(
             div()
@@ -1352,7 +1458,7 @@ impl Render for Extensions {
                 .child(self.program.clone()),
         )
         .child(div().text_color(rgb(MUTED)).child(super::locale::tr(
-            "Literal arguments as JSON · {project} and {input} are optional",
+            "Optional arguments · one per line or a JSON array",
         )))
         .child(
             div()
@@ -1796,6 +1902,30 @@ impl Extensions {
                     self.message
                 );
                 assert!(self.plan.is_none() && self.registration.is_none());
+                let program = std::env::current_exe().unwrap();
+                self.program.update(cx, |input, cx| {
+                    input.set(program.to_str().unwrap().to_owned(), cx)
+                });
+                self.name
+                    .update(cx, |input, cx| input.set("Local example".into(), cx));
+                self.arguments.update(cx, |input, cx| {
+                    input.set("--stdio\nfolder with spaces".into(), cx)
+                });
+                self.inspect_mcp(cx);
+                assert!(
+                    self.message.starts_with(super::locale::tr(
+                        "Static checks passed. Nothing ran. Verify the publisher before launch."
+                    )),
+                    "{}",
+                    self.message
+                );
+                self.register(cx);
+                let tool = &self.tools[self.selected.expect("new registration selected")];
+                assert_eq!(tool.name, "Local example");
+                assert!(
+                    matches!(&tool.kind,Kind::Custom(args) if args==&["--stdio","folder with spaces"])
+                );
+                assert!(self.plan.is_none() && !self.busy);
             }
             _ => {
                 assert!(

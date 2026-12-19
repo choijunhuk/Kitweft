@@ -1870,10 +1870,26 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "実行ファイルの絶対パス",
             "可执行文件绝对路径",
         ],
-        "Literal arguments as JSON · {project} and {input} are optional" => [
-            "JSON 형식의 인자 · {project}와 {input}은 선택 사항",
-            "JSON 形式の引数 · {project} と {input} は任意",
-            "JSON 参数 · {project} 和 {input} 可选",
+        "Static checks passed. Nothing ran. Verify the publisher before launch." => [
+            "설정 검사를 통과했습니다. 실행된 프로그램은 없습니다. 실행 전 배포자를 확인하세요.",
+            "設定の確認に合格しました。未実行です。起動前に配布元を確認してください。",
+            "配置检查通过，未启动程序。启动前请核实发布者。",
+        ],
+        "MCP check blocked" => [
+            "MCP 설정 점검 차단",
+            "MCP 設定の確認をブロック",
+            "MCP 检查已阻止",
+        ],
+        "Choose executable" => ["실행 파일 선택", "実行ファイルを選択", "选择可执行文件"],
+        "Optional arguments · one per line or a JSON array" => [
+            "실행 옵션은 선택 사항입니다. 한 줄에 하나씩 또는 JSON 배열로 입력하세요.",
+            "引数は任意です。1 行に 1 つ、または JSON 配列で入力してください。",
+            "参数可选，每行一个或使用 JSON 数组。",
+        ],
+        "Use one argument per line or a JSON array of strings." => [
+            "한 줄에 하나씩 입력하거나 JSON 문자열 배열을 사용하세요.",
+            "1 行に 1 つ、または文字列の JSON 配列を入力してください。",
+            "请每行输入一个参数，或使用 JSON 字符串数组。",
         ],
         "Local extension catalog" => ["로컬 확장 목록", "ローカル拡張一覧", "本地扩展目录"],
         "GitHub extension catalog" => {
