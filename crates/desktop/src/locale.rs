@@ -382,6 +382,11 @@ fn localized(english: &'static str, language: Language) -> &'static str {
             "待機するか停止を選んでください。コマンドは自動再実行されません。",
             "请等待或选择停止。命令不会自动重试。",
         ],
+        "Finish or cancel the review in Extensions before leaving." => [
+            "확장 기능에서 진행 중인 검토를 완료하거나 취소한 후 이동하세요.",
+            "移動する前に拡張機能の確認を完了するかキャンセルしてください。",
+            "离开前请完成或取消扩展中的审核。",
+        ],
         "Cancel import review" => [
             "가져오기 검토 취소",
             "取り込みの確認をキャンセル",

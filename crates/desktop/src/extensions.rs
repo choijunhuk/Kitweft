@@ -287,7 +287,7 @@ impl Extensions {
         + 'static,
         cx: &mut Context<Self>,
     ) {
-        if self.busy || self.capturing || self.plan.is_some() || self.import_plan.is_some() {
+        if self.busy || self.capturing || self.reviewing() {
             self.message = "Finish the active preview or recording first.".into();
             cx.notify();
             return;
@@ -407,14 +407,17 @@ impl Extensions {
         cx.notify();
     }
 
+    pub(super) fn reviewing(&self) -> bool {
+        self.plan.is_some() || self.registration.is_some() || self.import_plan.is_some()
+    }
+
     pub fn saved_selection(&self) -> Option<u64> {
         self.tools.get(self.selected?)?.selection_key()
     }
     pub fn restore_selection(&mut self, key: u64, cx: &mut Context<Self>) -> Result<(), String> {
         if self.busy
             || self.capturing
-            || self.plan.is_some()
-            || self.import_plan.is_some()
+            || self.reviewing()
             || self.input.read(cx).is_composing()
             || !self.input.read(cx).value().is_empty()
         {
@@ -425,19 +428,13 @@ impl Extensions {
         let index = extensions::saved_selection(&tools, key)
             .ok_or("Saved tool changed or unavailable. Select it again manually.")?;
         self.tools = tools;
-        self.registration = None;
         self.audit = None;
         self.choose(index, cx);
         Ok(())
     }
 
     pub fn review_recorded(&mut self, kind: &Kind, cx: &mut Context<Self>) -> Result<(), String> {
-        if self.busy
-            || self.capturing
-            || self.input.read(cx).is_composing()
-            || self.plan.is_some()
-            || self.import_plan.is_some()
-        {
+        if self.busy || self.capturing || self.input.read(cx).is_composing() || self.reviewing() {
             return Err("Finish the current tool review or recording first.".into());
         }
         if matches!(
@@ -1248,6 +1245,17 @@ impl Render for Extensions {
                         ),
                 );
         }
+        if let Some(review) = &self.registration {
+            return div().id("registration-review").size_full().overflow_y_scroll().p_6().flex().flex_col().gap_3()
+                .child(div().text_color(rgb(MINT)).child(super::locale::tr("Review MCP registration")))
+                .child(self.message.clone())
+                .child(div().flex().flex_col().gap_2().p_3().border_1().border_color(rgb(EDGE))
+                .child(review.description())
+                .child(super::locale::tr(if review.is_update(){"Updates the saved digest for all projects. Verify the publisher first."}else{"This adds one tool to your local Kitweft settings for all projects. Publisher not verified."}))
+                .child(div().flex().gap_2()
+                    .child(button(if review.is_update(){"Confirm new digest"}else{"Confirm MCP registration"}).on_click(cx.listener(|s,_,_,cx|s.confirm_server(cx))))
+                    .child(button("Cancel").on_click(cx.listener(|s,_,_,cx|{s.registration=None;s.message.clear();cx.notify();})))));
+        }
         let mut page = div()
             .id("extensions")
             .size_full()
@@ -1313,14 +1321,6 @@ impl Render for Extensions {
                     .text_color(rgb(MUTED))
                     .child(self.message.clone()),
             );
-        if let Some(review) = &self.registration {
-            return page.child(div().flex().flex_col().gap_2().p_3().border_1().border_color(rgb(EDGE))
-                .child(review.description())
-                .child(super::locale::tr(if review.is_update(){"Updates the saved digest for all projects. Verify the publisher first."}else{"This adds one tool to your local Kitweft settings for all projects. Publisher not verified."}))
-                .child(div().flex().gap_2()
-                    .child(button(if review.is_update(){"Confirm new digest"}else{"Confirm MCP registration"}).on_click(cx.listener(|s,_,_,cx|s.confirm_server(cx))))
-                    .child(button("Cancel").on_click(cx.listener(|s,_,_,cx|{s.registration=None;s.message.clear();cx.notify();})))));
-        }
         if let Some(findings) = &self.audit {
             for (index, row) in findings.iter().enumerate() {
                 let mut section = div()
@@ -2171,6 +2171,11 @@ impl Extensions {
                 assert_eq!(review.name(), "Pinned example");
                 assert!(review.description().contains("SHA-256"));
                 assert!(!self.tools.iter().any(|t| t.name == "Pinned example"));
+                assert!(self.reviewing());
+                let saved = self.saved_selection().unwrap();
+                assert!(self.restore_selection(saved, cx).is_err());
+                assert!(self.review_recorded(&Kind::CraftAnything, cx).is_err());
+                assert_eq!(self.registration.as_ref().unwrap().name(), "Pinned example");
                 self.confirm_server(cx);
             }
             12 => {
@@ -2183,7 +2188,14 @@ impl Extensions {
                 assert!(extensions::prepare(&self.root, tool, "").is_err());
                 self.preview_discovery(self.selected.unwrap(), true, cx);
             }
-            13 => self.check_cancelled_launch(cx),
+            13 => {
+                assert!(self.reviewing());
+                self.check_cancelled_launch(cx);
+                assert!(!self.reviewing());
+                let key = self.saved_selection().unwrap();
+                self.restore_selection(key, cx).unwrap();
+                assert!(!self.reviewing() && !self.busy);
+            }
             _ => {
                 assert!(
                     self.plan

@@ -2228,7 +2228,11 @@ impl Workspace {
             cx.notify();
             return false;
         }
-        let blocker = if self.semantic.busy {
+        let blocker = if self.extensions.read(cx).reviewing() {
+            Some(locale::tr(
+                "Finish or cancel the review in Extensions before leaving.",
+            ))
+        } else if self.semantic.busy {
             Some("Wait for the local model to finish.")
         } else if self.appearance.read(cx).dirty(cx) {
             Some("Apply or discard the theme draft first.")

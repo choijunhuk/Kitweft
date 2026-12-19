@@ -1544,7 +1544,14 @@ impl Notebook {
                     std::fs::write(&config,&text).unwrap();
                     handle.update(cx,|s,_,cx|s.show_tool(Pane::Extensions,cx)).unwrap();
                     for step in 0..14{
-                        handle.update(cx,|s,_,cx|s.extensions.update(cx,|panel,cx|panel.test_registration_step(step,cx))).unwrap();
+                        handle.update(cx,|s,_,cx|{
+                            if matches!(step,11|13) {
+                                assert!(!s.can_switch(cx));
+                                assert_eq!(s.notice,locale::tr("Finish or cancel the review in Extensions before leaving."));
+                            }
+                            s.extensions.update(cx,|panel,cx|panel.test_registration_step(step,cx));
+                            if step==13 {assert!(s.can_switch(cx));}
+                        }).unwrap();
                         let until=std::time::Instant::now()+std::time::Duration::from_secs(5);
                         while handle.update(cx,|s,_,cx|s.extensions.read(cx).busy()).unwrap(){
                             assert!(std::time::Instant::now()<until);
